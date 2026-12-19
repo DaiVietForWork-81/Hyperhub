@@ -14,14 +14,14 @@ Nền tảng web của cộng đồng **Orbit | Vietnam**: kho đề thi chuẩn
 Web chạy 24/7 trên Vercel, không phụ thuộc máy cá nhân đang bật hay tắt. Bot Discord (cần WebSocket Gateway liên tục) vẫn chạy ở máy riêng và chỉ được gọi khi thật sự cần.
 
 ```text
- Trình duyệt ──► Vercel Edge CDN ──► Vercel Serverless (api/index.js)
-                                         │
-                      ┌──────────────────┼───────────────────┐
-                      ▼                  ▼                   ▼
-               Turso Cloud DB     Discord CDN / REST     Bot (máy cá nhân)
-        documents_archive,        tải PDF, lấy link     chỉ nhận RPC nhẹ
-        study_profiles,           file qua DISCORD_TOKEN qua bot_rpc_queue
-        bot_kv_store
+Trình duyendu ──► Vercel Edge CDN ──► Vercel Serverless (api/index.js)
+                                     │
+                       ┌─────────────┼───────────────────┐
+                                     ▼                   ▼
+                              Turso Cloud DB      Discord CDN / REST
+                        documents_archive,      tải PDF, lấy link
+                        study_profiles,         file qua DISCORD_TOKEN qua
+                        bot_kv_store            bot_rpc_queue
 ```
 
 | Tác vụ | Ai xử lý |
@@ -107,12 +107,13 @@ Mọi đường dẫn `/api/*` được `vercel.json` chuyển về `api/index.j
 | `DISCORD_TOKEN` | Lấy từ `Bot/.env` | Gọi Discord REST API |
 | `GUILD_ID` | `1532265330079174697` | ID máy chủ Discord chính |
 | `BOT_API_URL` | `http://localhost:8080` | URL Bot API Bridge |
-| `BOT_API_SECRET` | *(đặt riêng, không dùng giá trị mặc định)* | Khóa xác thực Bot ↔ Web |
+| `BOT_API_SECRET` | *(đặt riêng)* | Khóa xác thực Bot ↔ Web |
 | `DATABASE_URL` | `sqlite+aiosqlite:///../Bot/bot.db` | CSDL dùng chung khi Bot offline |
 | `WEB_HOST` / `WEB_PORT` | `0.0.0.0` / `5000` | Địa chỉ và cổng Flask |
 
-> [!WARNING]
-> Không commit token hay secret. Hãy đổi `BOT_API_SECRET` khỏi giá trị mặc định trước khi mở ra Internet.
+> [!WARNING] **Bảo mật (quan trọng):**
+> - Không commit token hay secret. Hãy đổi `BOT_API_SECRET` khỏi giá trị mặc định trước khi mở ra Internet.
+> - `api/index.js` từng chứa secret hardcoded (Turso token, BOT_RPC_SECRET, Discord owner ID) — đã được xóa trong phiên bản này. Nếu bạn dùng bản cũ, hãy **rotate ngay**: tạo Turso token mới, đổi `BOT_API_SECRET` cả 2 phía, reset Discord Bot Token.
 
 ---
 
@@ -147,10 +148,10 @@ Web/
 ├── package.json          # Scripts: dev, build, typecheck
 ├── src/
 │   ├── components/       # Dashboard, ExamDossierModal, Hero, AdminPanel, ...
-│   ├── context/          # ToastContext
+│   ├── context/          # ToastContext, AuthContext
 │   ├── hooks/            # useTheme, useSmoothScroll, useHubPulse
 │   ├── motion/           # Hiệu ứng chuyển động
-│   ├── styles/           # CSS (hyperhub.css)
+│   ├── styles/           # CSS (hyperhub.css, motion.css)
 │   └── utils/            # tursoClient, apiConfig, discordAuth, bookmarkStorage, ...
 ├── public/               # Logo, ảnh Open Graph, font
 ├── app.py                # Flask server cục bộ (tùy chọn)
@@ -173,3 +174,20 @@ Web/
 | `npm run build` | Kiểm tra kiểu và build ra `dist/` |
 | `npm run typecheck` | Chỉ kiểm tra TypeScript |
 | `python Web/app.py` | Flask cục bộ `localhost:5000` |
+
+---
+
+## 🐛 9. Các vấn đề bảo mật đã ghi nhận (ISSUE-008 / ISSUE-009)
+
+Xem chi tiết tại vault Obsidian `D:\Project\main\70-Issues/Issues-Log.md`:
+
+1. **🔴 Critical:** Secrets thật từng hardcode trong `api/index.js` (Turso token, BOT_RPC_SECRET, Discord owner ID) — đã xóa, hãy **rotate ngay** nếu bạn dùng bản cũ.
+2. **🔴 Critical:** Auth admin từng bypass qua header `X-Discord-User-Id` — đã xóa, bắt buộc Bearer Discord OAuth.
+3. **🔴 Critical:** RPC worker từng bỏ qua HMAC khi hàng đợi thiếu chữ ký — đã khôi phục enforce signature.
+4. **🟠 High:** Rate-limit in-memory per instance (Vercel multi-instance) → dễ bypass brute-force.
+
+---
+
+## 📄 License
+
+Project for personal/team use.
