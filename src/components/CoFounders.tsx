@@ -13,6 +13,7 @@ const MAIN_FOUNDER = {
   role: 'Sáng lập viên',
   quote: 'Công nghệ sinh ra là để phụng sự việc học, mở ra cơ hội bình đẳng cho mọi sĩ tử.',
   initials: 'DV',
+  fbUrl: 'https://www.facebook.com/profile.php?id=61593642533783',
 };
 
 const ASSOCIATE_FOUNDERS = [
@@ -21,18 +22,7 @@ const ASSOCIATE_FOUNDERS = [
     quote: 'Tối ưu từng dòng mã để mang lại cho học sinh trải nghiệm học tập mượt mà nhất.',
     initials: 'GZ',
     tone: 'cyan',
-  },
-  {
-    name: 'Nguyễn Duy',
-    quote: 'Cùng nhau, chúng ta đi xa hơn. Một cộng đồng gắn kết là nguồn động lực lớn nhất.',
-    initials: 'ND',
-    tone: 'pink',
-  },
-  {
-    name: 'Lê Minh',
-    quote: 'Chất lượng kiến thức là nền móng vững chắc nhất để hiện thực hóa mọi ước mơ.',
-    initials: 'LM',
-    tone: 'mint',
+    fbUrl: 'https://www.facebook.com/dai.viet.358321/',
   },
 ];
 
@@ -58,6 +48,7 @@ export const CoFounders: React.FC = () => (
         <div className="hh-founder-body">
           <h4 className="hh-founder-name">{MAIN_FOUNDER.name}</h4>
           <p className="hh-founder-role">{MAIN_FOUNDER.role}</p>
+          <a href={MAIN_FOUNDER.fbUrl} target="_blank" rel="noopener noreferrer" className="hh-founder-fb">Facebook</a>
           <blockquote className="hh-founder-quote">“{MAIN_FOUNDER.quote}”</blockquote>
         </div>
       </SpotSurface>
@@ -73,6 +64,7 @@ export const CoFounders: React.FC = () => (
               </div>
               <h4 className="hh-founder-mini-name">{f.name}</h4>
               <p className="hh-founder-role">Đồng sáng lập</p>
+              <a href={f.fbUrl} target="_blank" rel="noopener noreferrer" className="hh-founder-mini-fb">Facebook</a>
               <blockquote className="hh-founder-mini-quote">“{f.quote}”</blockquote>
             </div>
           </Reveal>
