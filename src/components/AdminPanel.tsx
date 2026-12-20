@@ -2141,7 +2141,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
           {activeTab === 'roles' && (
             <div className="space-y-5 hh-swap-panel">
               {/* Top Action Banner: 1-Click Auto Alignment */}
-              <div className="p-4 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-white font-semibold text-sm">
                     <Sparkles className="w-4 h-4 text-[#C6F24E]" />
@@ -2175,7 +2175,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 {/* Left Column: Create New Role Form */}
                 <form
                   onSubmit={handleCreateRole}
-                  className="xl:col-span-4 bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4 h-fit"
+                  className="xl:col-span-4 bg-[#14101F] border border-[#221a35] rounded-xl p-4 sm:p-5 space-y-4 h-fit"
                 >
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <Plus className="w-4 h-4 text-[#C6F24E]" />
@@ -2276,7 +2276,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 </form>
 
                 {/* Right Column: Interactive Role Hierarchy */}
-                <div className="xl:col-span-8 bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                <div className="xl:col-span-8 bg-[#14101F] border border-[#221a35] rounded-xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-white flex items-center gap-2 tabular-nums">
@@ -2478,7 +2478,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
             <div className="space-y-5 hh-swap-panel">
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 {/* Left 7 Cols: Live Member Directory + 1-Click Role Assignment */}
-                <div className="xl:col-span-7 bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                <div className="xl:col-span-7 bg-[#14101F] border border-[#221a35] rounded-xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-white flex items-center gap-2 tabular-nums">
@@ -2822,7 +2822,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
             <div className="space-y-4 hh-swap-panel">
               {/* Infinite Discord Vault & Turso Storage Telemetry Bar */}
               {tursoStats && (
-                <div className="p-4 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-0.5">
                     <div className="text-xs font-medium text-[#949494] flex items-center gap-2">
                       <span>Kho Đề Vô Hạn Discord (#1556682296235393034) &amp; Chỉ Mục Turso Cloud</span>
@@ -3277,7 +3277,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
           {activeTab === 'channels' && (
             <div className="space-y-5 hh-swap-panel">
               {/* 1-Click Refresh Discord Interactive Panels */}
-              <div className="p-4 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#C6F24E]" />
@@ -3325,7 +3325,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <div className="xl:col-span-5 space-y-5">
                   <form
                     onSubmit={handleCreateChannel}
-                    className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-3.5"
+                    className="bg-[#14101F] border border-[#221a35] rounded-xl p-4 sm:p-5 space-y-3.5"
                   >
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                       <Hash className="w-4 h-4 text-[#38BDF8]" />
@@ -3596,7 +3596,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
           {activeTab === 'config' && (
             <div className="space-y-5 hh-swap-panel">
               {/* 🚀 TRUNG TÂM NÂNG CẤP HỆ THỐNG & ĐỒNG BỘ 3 REPO (SYSTEM UPGRADE & 3-REPO OTA SYNC) */}
-              <div className="bg-[#110F18] ring-1 ring-[#38BDF8]/40 rounded-xl p-5 space-y-4">
+              <div className="bg-[#0D0A14] border border-[#32244d] rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -3673,7 +3673,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   ).map((repo) => (
                     <div
                       key={repo.id}
-                      className="p-3.5 rounded-xl bg-[#0B0911] ring-1 ring-[#262235] flex flex-col justify-between gap-2"
+                      className="p-4 rounded-xl bg-[#14101F] border border-[#221a35] flex flex-col justify-between gap-2"
                     >
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3954,7 +3954,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
              ===================================================================== */}
           {activeTab === 'logs' && (
             <div className="space-y-4 hh-swap-panel">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#110F18] ring-1 ring-[#1E1B2B] p-3.5 rounded-xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0D0A14] border border-[#221a35] p-4 sm:p-5 rounded-xl">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setLogSubView('console')}
