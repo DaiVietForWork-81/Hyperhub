@@ -731,7 +731,7 @@ export const ForumHub: React.FC<ForumHubProps> = ({ user, onRequireAuth }) => {
                 {/* Danh sách toàn bộ tin nhắn trong chủ đề (Discord <-> Web) */}
                 <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
                   {isLoadingMessages && messages.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-[#130f1e] border border-[#241c38] text-[13px] text-white/65">
+                    <div className="p-4 rounded-xl bg-[#14101F] border border-[#221a35] text-[13px] text-white/65">
                       Đang đồng bộ tin nhắn từ kênh Discord #diễn-đàn...
                     </div>
                   ) : (
@@ -740,8 +740,8 @@ export const ForumHub: React.FC<ForumHubProps> = ({ user, onRequireAuth }) => {
                         key={msg.id || idx}
                         className={`p-3.5 rounded-xl border space-y-2 ${
                           idx === 0
-                            ? 'bg-[#151024] border-[#32244d]'
-                            : 'bg-[#120e1c] border-[#221a35]'
+                            ? 'bg-[#14101F] border-[#32244d]'
+                            : 'bg-[#0D0A14] border-[#221a35]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -796,12 +796,12 @@ export const ForumHub: React.FC<ForumHubProps> = ({ user, onRequireAuth }) => {
                           ? `Nhắn tin với tên ${user.global_name || user.username}...`
                           : 'Đăng nhập Discord để gửi tin nhắn thảo luận...'
                       }
-                      className="flex-1 h-10 px-3.5 rounded-xl bg-[#130f1e] border border-[#241c38] focus:border-[#FF4FCB] text-[13px] text-white placeholder:text-white/40 focus:outline-none"
+                      className="flex-1 h-10 px-3.5 rounded-xl bg-[#14101F] border border-[#221a35] focus:border-[#FF4FCB] text-[13px] text-white placeholder:text-white/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4FCB]"
                     />
                     <button
                       type="submit"
                       disabled={isSendingReply || !replyContent.trim()}
-                      className="px-4 h-10 rounded-xl bg-[#d61f79] hover:bg-[#e11d84] disabled:opacity-50 text-[13px] font-extrabold text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-colors"
+                      className="px-4 h-10 rounded-xl bg-[#d61f79] hover:bg-[#e11d84] disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFB8E6] text-[13px] font-extrabold text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-[background-color,transform,opacity]"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{isSendingReply ? 'Đang gửi...' : 'Gửi tin nhắn'}</span>

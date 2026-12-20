@@ -1843,7 +1843,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-3 text-white [overflow-wrap:anywhere]">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-3 text-white [overflow-wrap:anywhere] [&_button:enabled]:cursor-pointer [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50">
       {/* ================= ADMIN HUB COMMAND DECK ================= */}
       <div className="hh-command-deck flex min-w-0 flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 space-y-2">
@@ -1929,11 +1929,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
       {/* ================= COLLAPSIBLE QUICK COMMANDS & TELEMETRY ================= */}
       <div className="min-w-0 space-y-3">
-        <details className="hh-hub-surface min-w-0 px-3 sm:px-4">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#E1CAFF] list-none flex items-center justify-between gap-2">
+        <details className="group/quick hh-hub-surface min-w-0 px-3 sm:px-4">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#E1CAFF] list-none flex items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span>Lệnh nhanh và thông tin kho đề</span>
-            <span className="text-[11px] font-mono text-[#B9B1CA] tabular-nums">
+            <span className="flex shrink-0 items-center gap-2 text-[11px] font-mono text-[#B9B1CA] tabular-nums">
               {tursoStats ? `${(tursoStats.totalBytes / 1048576).toFixed(1)} MB` : '∞ Vô hạn'} · {botOnline ? 'Bot Online' : 'Cloud'}
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 rotate-0 text-[#C4A6FF] group-open/quick:rotate-180 motion-safe:transition-transform duration-200 ease-out" />
             </span>
           </summary>
           <div className="space-y-3 pb-3">
@@ -2067,12 +2068,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <span className="mt-0.5 hidden text-[11px] leading-4 text-[#C7BED6] sm:block truncate">
                   {metric.detail}
                 </span>
-                {selected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-[#FF83C6]"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-3 h-0.5 w-8 origin-left scale-x-50 rounded-full bg-[#FF83C6] opacity-0 [button[aria-selected=true]_&]:scale-x-100 [button[aria-selected=true]_&]:opacity-100 motion-safe:transition-[transform,opacity] duration-200 ease-out"
+                />
               </button>
             );
           })}
@@ -2144,18 +2143,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                    <Sparkles className="w-4 h-4 text-[#C6F24E]" />
+                    <Sparkles className="w-4 h-4 text-[#C4A6FF]" />
                     <span>Tự động căn chỉnh chuẩn hệ thống Role &amp; quyền hạn</span>
                   </div>
                   <p className="text-xs text-[#949494] leading-relaxed max-w-3xl">
-                    Sắp xếp thứ tự phân cấp chuẩn từ trên xuống dưới (Quản trị viên → Vinh danh Orbit → Khối lớp 12..6 → Thành viên → Bot), chuẩn hóa bảng màu, khóa quyền nguy hiểm ở <code className="text-white">@everyone</code> và tự động cấp Role <code className="text-[#3FC07A]">Học sinh</code> / <code className="text-[#C6F24E]">Tác giả</code>.
+                    Sắp xếp thứ tự phân cấp chuẩn từ trên xuống dưới (Quản trị viên → Vinh danh Orbit → Khối lớp 12..6 → Thành viên → Bot), chuẩn hóa bảng màu, khóa quyền nguy hiểm ở <code className="text-white">@everyone</code> và tự động cấp Role <code className="text-[#3FC07A]">Học sinh</code> / <code className="text-[#C4A6FF]">Tác giả</code>.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     onClick={handleAlignRoles}
                     disabled={aligningRoles}
-                    className="h-9 px-4 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] font-semibold text-xs flex items-center gap-2 disabled:opacity-50 transition cursor-pointer"
+                    className="h-9 px-4 rounded-lg bg-[#C4A6FF] hover:bg-[#D7BCFF] text-[#0D0A14] font-semibold text-xs flex items-center gap-2 disabled:opacity-50 transition cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${aligningRoles ? 'animate-spin' : ''}`} />
                     <span>{aligningRoles ? 'Đang căn chỉnh Role...' : 'Căn chỉnh Role chuẩn (1-Click)'}</span>
@@ -2163,7 +2162,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={() => fetchRoles(selectedGuildId, true)}
                     disabled={loadingRoles}
-                    className="h-9 px-3.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 transition cursor-pointer"
+                    className="h-9 px-3.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingRoles ? 'animate-spin' : ''}`} />
                     <span>Làm mới</span>
@@ -2178,7 +2177,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   className="xl:col-span-4 bg-[#14101F] border border-[#221a35] rounded-xl p-4 sm:p-5 space-y-4 h-fit"
                 >
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                    <Plus className="w-4 h-4 text-[#C6F24E]" />
+                    <Plus className="w-4 h-4 text-[#C4A6FF]" />
                     <span>Khởi tạo Role mới</span>
                   </h3>
 
@@ -2189,7 +2188,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={newRoleName}
                       onChange={(e) => setNewRoleName(e.target.value)}
                       placeholder="VD: Chiến Thần Giải Đề"
-                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#C6F24E]"
+                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#FFB8E6]"
                     />
                   </div>
 
@@ -2202,13 +2201,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         type="color"
                         value={newRoleColor}
                         onChange={(e) => setNewRoleColor(e.target.value)}
-                        className="w-9 h-9 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] cursor-pointer"
+                        className="w-9 h-9 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] cursor-pointer"
                       />
                       <input
                         type="text"
                         value={newRoleColor}
                         onChange={(e) => setNewRoleColor(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs font-mono tabular-nums text-white"
+                        className="flex-1 px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs font-mono tabular-nums text-white"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -2221,7 +2220,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           className={`w-6 h-6 rounded-md ring-1 transition-transform cursor-pointer ${
                             newRoleColor.toUpperCase() === hex
                               ? 'scale-110 ring-white'
-                              : 'ring-[#262235] hover:scale-105'
+                              : 'ring-[#32244d] hover:scale-105'
                           }`}
                           style={{ backgroundColor: hex }}
                         />
@@ -2234,10 +2233,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <select
                       value={newRolePermPreset}
                       onChange={(e) => setNewRolePermPreset(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#C6F24E]"
+                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#FFB8E6]"
                     >
                       {PERMISSION_PRESETS.map((p) => (
-                        <option key={p.value} value={p.value} className="bg-[#110F18]">
+                        <option key={p.value} value={p.value} className="bg-[#0D0A14]">
                           {p.label}
                         </option>
                       ))}
@@ -2245,21 +2244,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 pt-1">
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] cursor-pointer text-xs text-[#E2E2E2]">
+                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] cursor-pointer text-xs text-[#E2E2E2]">
                       <input
                         type="checkbox"
                         checked={newRoleHoist}
                         onChange={(e) => setNewRoleHoist(e.target.checked)}
-                        className="accent-[#C6F24E]"
+                        className="accent-[#C4A6FF]"
                       />
                       <span>Tách nhóm (Hoist)</span>
                     </label>
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] cursor-pointer text-xs text-[#E2E2E2]">
+                    <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] cursor-pointer text-xs text-[#E2E2E2]">
                       <input
                         type="checkbox"
                         checked={newRoleMentionable}
                         onChange={(e) => setNewRoleMentionable(e.target.checked)}
-                        className="accent-[#C6F24E]"
+                        className="accent-[#C4A6FF]"
                       />
                       <span>Cho phép @ping</span>
                     </label>
@@ -2268,7 +2267,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full h-9 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50 transition cursor-pointer"
+                    className="w-full h-9 rounded-lg bg-[#C4A6FF] hover:bg-[#D7BCFF] text-[#0D0A14] font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50 transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tạo Role mới ngay</span>
@@ -2280,7 +2279,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-white flex items-center gap-2 tabular-nums">
-                        <Sliders className="w-4 h-4 text-[#C6F24E]" />
+                        <Sliders className="w-4 h-4 text-[#C4A6FF]" />
                         <span>Thang phân cấp Role trực tiếp ({filteredRoles.length}/{roles.length})</span>
                       </h3>
                       <p className="text-xs text-[#949494] mt-0.5">
@@ -2294,7 +2293,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={roleSearch}
                         onChange={(e) => setRoleSearch(e.target.value)}
                         placeholder="Tìm tên hoặc ID role..."
-                        className="w-full pl-8 pr-3 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#C6F24E]"
+                        className="w-full pl-8 pr-3 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#FFB8E6]"
                       />
                     </div>
                   </div>
@@ -2316,8 +2315,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         onClick={() => setRoleTierFilter(f.id)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-medium ring-1 transition cursor-pointer ${
                           roleTierFilter === f.id
-                            ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                            : 'bg-[#0B0911] text-[#949494] ring-[#1E1B2B] hover:text-white'
+                            ? 'bg-[#221a35] text-[#C4A6FF] ring-[#32244d]'
+                            : 'bg-[#0B0911] text-[#949494] ring-[#221a35] hover:text-white'
                         }`}
                       >
                         {f.label}
@@ -2337,10 +2336,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         return (
                           <div
                             key={role.id}
-                            className={`p-3 rounded-xl ring-1 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            className={`p-3 rounded-xl ring-1 motion-safe:transition-colors duration-150 ease-out flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                               role.tier === 'divider'
-                                ? 'bg-[#0B0911] ring-[#1E1B2B]'
-                                : 'bg-[#161421] hover:bg-[#1B1828] ring-[#262235]'
+                                ? 'bg-[#0B0911] ring-[#221a35]'
+                                : 'bg-[#14101F] hover:bg-[#1B1828] ring-[#32244d]'
                             }`}
                           >
                             <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -2365,7 +2364,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                   >
                                     {tierInfo.label}
                                   </span>
-                                  <span className="px-2 py-0.5 text-[10px] rounded-md bg-[#0B0911] text-[#B4B4B4] ring-1 ring-[#262235] tabular-nums">
+                                  <span className="px-2 py-0.5 text-[10px] rounded-md bg-[#0B0911] text-[#B4B4B4] ring-1 ring-[#32244d] tabular-nums">
                                     {role.member_count} thành viên
                                   </span>
                                   {role.managed && (
@@ -2406,7 +2405,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     className={`px-3 py-1.5 rounded-md text-[11px] font-semibold ring-1 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
                                       role.hoist
                                         ? 'bg-[#13261C] text-[#3FC07A] ring-[#23422D]'
-                                        : 'bg-[#0B0911] text-[#949494] ring-[#262235] hover:text-white'
+                                        : 'bg-[#0B0911] text-[#949494] ring-[#32244d] hover:text-white'
                                     }`}
                                   >
                                     Hoist: {role.hoist ? 'BẬT' : 'TẮT'}
@@ -2416,7 +2415,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     disabled={submitting}
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'up' })}
                                     title="Đẩy Role lên cao hơn 1 bậc"
-                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#221a35] ring-1 ring-[#32244d] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   >
                                     <ChevronUp className="w-3.5 h-3.5" />
                                   </button>
@@ -2425,7 +2424,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     disabled={submitting}
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'down' })}
                                     title="Hạ Role xuống thấp hơn 1 bậc"
-                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#221a35] ring-1 ring-[#32244d] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   >
                                     <ChevronDown className="w-3.5 h-3.5" />
                                   </button>
@@ -2443,7 +2442,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     setEditRoleMentionable(role.mentionable);
                                     setEditRolePermPreset('');
                                   }}
-                                  className="px-2.5 py-1 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] text-[#E2E2E2] ring-1 ring-[#262235] text-xs font-medium flex items-center gap-1 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                                  className="px-2.5 py-1 rounded-md bg-[#0B0911] hover:bg-[#221a35] text-[#E2E2E2] ring-1 ring-[#32244d] text-xs font-medium flex items-center gap-1 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                   <Edit3 className="w-3 h-3" />
                                   <span>Sửa</span>
@@ -2486,13 +2485,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         <span>Danh bạ thành viên &amp; phân quyền ({filteredMembers.length})</span>
                       </h3>
                       <p className="text-xs text-[#949494] mt-0.5">
-                        Bấm <strong className="text-[#C6F24E]">Cấp / Gỡ Role</strong> để bật/tắt trực tiếp 100% Role cho thành viên.
+                        Bấm <strong className="text-[#C4A6FF]">Cấp / Gỡ Role</strong> để bật/tắt trực tiếp 100% Role cho thành viên.
                       </p>
                     </div>
                     <button
                       onClick={() => fetchMembers(memberSearch, selectedGuildId, true)}
                       disabled={loadingMembers}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 self-start cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1.5 self-start cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingMembers ? 'animate-spin' : ''}`} />
                       <span>Làm mới</span>
@@ -2508,20 +2507,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
                         placeholder="Tìm theo tên, @username hoặc Discord ID..."
-                        className="w-full pl-8 pr-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
+                        className="w-full pl-8 pr-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
                       />
                     </div>
                     <select
                       value={memberRoleFilter}
                       onChange={(e) => setMemberRoleFilter(e.target.value)}
                       aria-label="Lọc thành viên theo Role"
-                      className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
+                      className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
                     >
-                      <option value="ALL" className="bg-[#110F18]">
+                      <option value="ALL" className="bg-[#0D0A14]">
                         Lọc theo Role: Tất cả thành viên ({members.length})
                       </option>
                       {assignableRoles.map((r) => (
-                        <option key={r.id} value={r.id} className="bg-[#110F18]">
+                        <option key={r.id} value={r.id} className="bg-[#0D0A14]">
                           {r.name} ({r.member_count})
                         </option>
                       ))}
@@ -2542,8 +2541,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             key={m.user_id}
                             className={`p-3.5 rounded-xl ring-1 transition ${
                               isSelected
-                                ? 'bg-[#1B2214] ring-[#2E3B1E]'
-                                : 'bg-[#161421] hover:bg-[#1B1828] ring-[#262235]'
+                                ? 'bg-[#221a35] ring-[#32244d]'
+                                : 'bg-[#14101F] hover:bg-[#1B1828] ring-[#32244d]'
                             }`}
                           >
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2554,7 +2553,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     'https://cdn.discordapp.com/embed/avatars/0.png'
                                   }
                                   alt={m.display_name}
-                                  className="w-10 h-10 rounded-full object-cover ring-1 ring-[#262235] shrink-0"
+                                  className="w-10 h-10 rounded-full object-cover ring-1 ring-[#32244d] shrink-0"
                                 />
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2588,7 +2587,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     {(m.roles || []).map((r) => (
                                       <span
                                         key={r.id}
-                                        className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-[#0B0911] ring-1 ring-[#262235] flex items-center gap-1"
+                                        className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-[#0B0911] ring-1 ring-[#32244d] flex items-center gap-1"
                                         style={{ color: r.color !== '#000000' ? r.color : '#E2E8F0' }}
                                       >
                                         <span
@@ -2606,7 +2605,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                 <button
                                   type="button"
                                   onClick={() => setSelectedMemberForRoles(m)}
-                                  className="px-3 py-1.5 rounded-lg bg-[#1B2214] hover:bg-[#242E1A] text-[#C6F24E] ring-1 ring-[#2E3B1E] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-[#221a35] hover:bg-[#32244d] text-[#C4A6FF] ring-1 ring-[#32244d] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                                 >
                                   <Crown className="w-3.5 h-3.5" />
                                   <span>Cấp / Gỡ Role</span>
@@ -2614,7 +2613,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                 <button
                                   type="button"
                                   onClick={() => setTargetUserId(m.user_id)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] transition cursor-pointer"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#0B0911] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] transition cursor-pointer"
                                 >
                                   Chọn xử lý
                                 </button>
@@ -2629,7 +2628,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
                 {/* Right 5 Cols: Moderation Command Box + Bans List */}
                 <div className="xl:col-span-5 space-y-5">
-                  <div className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                  <div className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-4">
                     <h3 className="text-sm font-semibold text-[#FDA4AF] flex items-center gap-2">
                       <ShieldAlert className="w-4 h-4 text-[#E5566F]" />
                       <span>Trạm kỷ luật trực tiếp (Mute / Kick / Ban)</span>
@@ -2677,7 +2676,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={targetUserId}
                         onChange={(e) => setTargetUserId(e.target.value)}
                         placeholder="Chọn thành viên bên trái hoặc dán Discord ID..."
-                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs font-mono tabular-nums text-white focus:outline-none focus:ring-[#E5566F]"
+                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs font-mono tabular-nums text-white focus:outline-none focus:ring-[#E5566F]"
                       />
                     </div>
 
@@ -2688,7 +2687,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={modReason}
                         onChange={(e) => setModReason(e.target.value)}
                         placeholder="VD: Vi phạm nội quy server / Spam..."
-                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#E5566F]"
+                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#E5566F]"
                       />
                     </div>
 
@@ -2698,15 +2697,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         <select
                           value={muteDuration}
                           onChange={(e) => setMuteDuration(Number(e.target.value))}
-                          className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                          className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                         >
-                          <option value={300} className="bg-[#110F18]">5 phút</option>
-                          <option value={900} className="bg-[#110F18]">15 phút</option>
-                          <option value={3600} className="bg-[#110F18]">1 giờ</option>
-                          <option value={21600} className="bg-[#110F18]">6 giờ</option>
-                          <option value={86400} className="bg-[#110F18]">24 giờ (1 ngày)</option>
-                          <option value={604800} className="bg-[#110F18]">7 ngày (1 tuần)</option>
-                          <option value={2419200} className="bg-[#110F18]">28 ngày (Tối đa)</option>
+                          <option value={300} className="bg-[#0D0A14]">5 phút</option>
+                          <option value={900} className="bg-[#0D0A14]">15 phút</option>
+                          <option value={3600} className="bg-[#0D0A14]">1 giờ</option>
+                          <option value={21600} className="bg-[#0D0A14]">6 giờ</option>
+                          <option value={86400} className="bg-[#0D0A14]">24 giờ (1 ngày)</option>
+                          <option value={604800} className="bg-[#0D0A14]">7 ngày (1 tuần)</option>
+                          <option value={2419200} className="bg-[#0D0A14]">28 ngày (Tối đa)</option>
                         </select>
                       </div>
                       <div>
@@ -2714,12 +2713,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         <select
                           value={deleteMsgDays}
                           onChange={(e) => setDeleteMsgDays(Number(e.target.value))}
-                          className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                          className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                         >
-                          <option value={0} className="bg-[#110F18]">Không xóa tin nhắn</option>
-                          <option value={1} className="bg-[#110F18]">Xóa 24 giờ gần nhất</option>
-                          <option value={3} className="bg-[#110F18]">Xóa 3 ngày gần nhất</option>
-                          <option value={7} className="bg-[#110F18]">Xóa 7 ngày gần nhất</option>
+                          <option value={0} className="bg-[#0D0A14]">Không xóa tin nhắn</option>
+                          <option value={1} className="bg-[#0D0A14]">Xóa 24 giờ gần nhất</option>
+                          <option value={3} className="bg-[#0D0A14]">Xóa 3 ngày gần nhất</option>
+                          <option value={7} className="bg-[#0D0A14]">Xóa 7 ngày gần nhất</option>
                         </select>
                       </div>
                     </div>
@@ -2767,7 +2766,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   </div>
 
                   {/* Banned Users List */}
-                  <div className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-3">
+                  <div className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-semibold text-white flex items-center gap-2 tabular-nums">
                         <UserX className="w-4 h-4 text-[#E5566F]" />
@@ -2776,7 +2775,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       <button
                         onClick={fetchBans}
                         disabled={loadingBans}
-                        className="text-xs text-[#C6F24E] hover:text-white flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[#C4A6FF] hover:text-white flex items-center gap-1 cursor-pointer"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${loadingBans ? 'animate-spin' : ''}`} />
                         <span>Tải lại</span>
@@ -2791,7 +2790,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         bans.map((b) => (
                           <div
                             key={b.user_id}
-                            className="p-2.5 rounded-lg bg-[#161421] ring-1 ring-[#262235] flex items-center justify-between gap-2"
+                            className="p-2.5 rounded-lg bg-[#14101F] ring-1 ring-[#32244d] flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-white truncate">
@@ -2910,7 +2909,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         await fetchDocs();
                       }}
                       disabled={loadingDocs}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingDocs ? 'animate-spin' : ''}`} />
                       <span>Đồng bộ Kho Đề</span>
@@ -2950,7 +2949,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               </div>
 
               {/* Filter & Search Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-[#110F18] ring-1 ring-[#1E1B2B] p-3.5 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-[#0D0A14] ring-1 ring-[#221a35] p-3.5 rounded-xl">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-[#949494] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -2962,7 +2961,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       setDocPage(1);
                     }}
                     placeholder="Tìm tiêu đề, ID, trường, mô tả..."
-                    className="w-full pl-8 pr-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#C6F24E]"
+                    className="w-full pl-8 pr-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#FFB8E6]"
                   />
                 </div>
                 <select
@@ -2973,11 +2972,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo môn học"
-                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                 >
-                  <option value="ALL" className="bg-[#110F18]">Tất cả môn học ({docs.length})</option>
+                  <option value="ALL" className="bg-[#0D0A14]">Tất cả môn học ({docs.length})</option>
                   {SUBJECT_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value} className="bg-[#110F18]">
+                    <option key={s.value} value={s.value} className="bg-[#0D0A14]">
                       {s.label}
                     </option>
                   ))}
@@ -2990,11 +2989,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo khối lớp"
-                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                 >
-                  <option value="ALL" className="bg-[#110F18]">Tất cả khối lớp</option>
+                  <option value="ALL" className="bg-[#0D0A14]">Tất cả khối lớp</option>
                   {['12', '11', '10', '9', '8', '7', '6'].map((g) => (
-                    <option key={g} value={g} className="bg-[#110F18]">
+                    <option key={g} value={g} className="bg-[#0D0A14]">
                       Khối lớp {g}
                     </option>
                   ))}
@@ -3007,11 +3006,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo phân ban đề thi"
-                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                  className="px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                 >
-                  <option value="ALL" className="bg-[#110F18]">Mọi phân ban (Thường / HSG / Chuyên / Quốc tế)</option>
+                  <option value="ALL" className="bg-[#0D0A14]">Mọi phân ban (Thường / HSG / Chuyên / Quốc tế)</option>
                   {EXAM_TRACK_OPTIONS.map((t) => (
-                    <option key={t.value} value={t.value} className="bg-[#110F18]">
+                    <option key={t.value} value={t.value} className="bg-[#0D0A14]">
                       {t.label}
                     </option>
                   ))}
@@ -3019,7 +3018,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               </div>
 
               {/* Bulk Selection Action Bar */}
-              <div className="p-3.5 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#0D0A14] ring-1 ring-[#221a35] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-xs font-semibold text-[#E2E2E2] cursor-pointer tabular-nums">
                     <input
@@ -3035,7 +3034,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           setSelectedDocIds(new Set());
                         }
                       }}
-                      className="accent-[#C6F24E] w-4 h-4"
+                      className="accent-[#C4A6FF] w-4 h-4"
                     />
                     <span>
                       Chọn tất cả ({selectedDocIds.size}/{filteredDocs.length} đề đang chọn)
@@ -3048,11 +3047,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <select
                       value={bulkSubject}
                       onChange={(e) => setBulkSubject(e.target.value)}
-                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
                       <option value="">-- Đổi môn học --</option>
                       {SUBJECT_OPTIONS.map((s) => (
-                        <option key={s.value} value={s.value} className="bg-[#110F18]">
+                        <option key={s.value} value={s.value} className="bg-[#0D0A14]">
                           {s.label}
                         </option>
                       ))}
@@ -3060,11 +3059,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <select
                       value={bulkLevel}
                       onChange={(e) => setBulkLevel(e.target.value)}
-                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
                       <option value="">-- Đổi khối lớp --</option>
                       {GRADE_LEVEL_OPTIONS.map((lvl) => (
-                        <option key={lvl} value={lvl} className="bg-[#110F18]">
+                        <option key={lvl} value={lvl} className="bg-[#0D0A14]">
                           {lvl}
                         </option>
                       ))}
@@ -3072,11 +3071,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <select
                       value={bulkTrack}
                       onChange={(e) => setBulkTrack(e.target.value)}
-                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
                       <option value="">-- Đổi phân ban --</option>
                       {EXAM_TRACK_OPTIONS.map((t) => (
-                        <option key={t.value} value={t.value} className="bg-[#110F18]">
+                        <option key={t.value} value={t.value} className="bg-[#0D0A14]">
                           {t.value}
                         </option>
                       ))}
@@ -3129,10 +3128,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     return (
                       <div
                         key={doc.id}
-                        className={`p-3.5 rounded-xl ring-1 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                        className={`p-3.5 rounded-xl ring-1 motion-safe:transition-colors duration-150 ease-out flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
                           checked
-                            ? 'bg-[#1B2214] ring-[#2E3B1E]'
-                            : 'bg-[#110F18] hover:bg-[#161421] ring-[#1E1B2B]'
+                            ? 'bg-[#221a35] ring-[#32244d]'
+                            : 'bg-[#0D0A14] hover:bg-[#14101F] ring-[#221a35]'
                         }`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
@@ -3147,11 +3146,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                 return next;
                               });
                             }}
-                            className="mt-1 accent-[#C6F24E] w-4 h-4 shrink-0 cursor-pointer"
+                            className="mt-1 accent-[#C4A6FF] w-4 h-4 shrink-0 cursor-pointer"
                           />
                           <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-2 py-0.5 text-[10px] font-mono tabular-nums font-semibold rounded bg-[#0B0911] text-[#C6F24E] ring-1 ring-[#262235]">
+                              <span className="px-2 py-0.5 text-[10px] font-mono tabular-nums font-semibold rounded bg-[#0B0911] text-[#C4A6FF] ring-1 ring-[#32244d]">
                                 #{doc.id}
                               </span>
                               <span className="font-semibold text-sm text-white min-w-0 [overflow-wrap:anywhere]">{doc.title}</span>
@@ -3161,7 +3160,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                               <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#281F12] text-[#FCD34D] ring-1 ring-[#45341B]">
                                 {doc.estimated_level}
                               </span>
-                              <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#1B2214] text-[#C6F24E] ring-1 ring-[#2E3B1E]">
+                              <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#221a35] text-[#C4A6FF] ring-1 ring-[#32244d]">
                                 {doc.exam_track || 'Thường'}
                               </span>
                               {doc.is_duplicate_copy && (
@@ -3193,7 +3192,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             href={`${getApiBaseUrl()}/api/documents/${doc.id}/view`}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-2.5 py-1.5 rounded-lg bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#E2E2E2] text-xs font-medium flex items-center gap-1 transition"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#0B0911] hover:bg-[#221a35] ring-1 ring-[#32244d] text-[#E2E2E2] text-xs font-medium flex items-center gap-1 transition"
                             title="Mở xem trực tiếp tệp PDF đề thi"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -3212,9 +3211,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           <button
                             type="button"
                             onClick={() => openEditDocModal(doc)}
-                            className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] text-white ring-1 ring-[#262235] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] text-white ring-1 ring-[#32244d] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-[#C6F24E]" />
+                            <Edit3 className="w-3.5 h-3.5 text-[#C4A6FF]" />
                             <span>Sửa 100%</span>
                           </button>
                           <button
@@ -3253,7 +3252,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={docPage <= 1}
                       onClick={() => setDocPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 rounded-lg bg-[#110F18] hover:bg-[#161421] ring-1 ring-[#262235] disabled:opacity-40 text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#0D0A14] hover:bg-[#14101F] ring-1 ring-[#32244d] disabled:opacity-40 text-xs font-medium cursor-pointer"
                     >
                       ← Trang trước
                     </button>
@@ -3261,7 +3260,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={docPage >= totalDocPages}
                       onClick={() => setDocPage((p) => Math.min(totalDocPages, p + 1))}
-                      className="px-3 py-1.5 rounded-lg bg-[#110F18] hover:bg-[#161421] ring-1 ring-[#262235] disabled:opacity-40 text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#0D0A14] hover:bg-[#14101F] ring-1 ring-[#32244d] disabled:opacity-40 text-xs font-medium cursor-pointer"
                     >
                       Trang sau →
                     </button>
@@ -3280,7 +3279,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#C6F24E]" />
+                    <Sparkles className="w-4 h-4 text-[#C4A6FF]" />
                     <span>Đồng bộ &amp; làm mới bảng điều khiển tương tác trên Discord</span>
                   </h3>
                   <p className="text-xs text-[#949494] mt-1">
@@ -3291,7 +3290,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={() => handleRefreshDiscordPanels('all')}
                     disabled={refreshingPanels}
-                    className="h-9 px-4 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-4 rounded-lg bg-[#C4A6FF] hover:bg-[#D7BCFF] text-[#0D0A14] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshingPanels ? 'animate-spin' : ''}`} />
                     <span>Làm mới tất cả Panel</span>
@@ -3299,21 +3298,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={() => handleRefreshDiscordPanels('info')}
                     disabled={refreshingPanels}
-                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #info
                   </button>
                   <button
                     onClick={() => handleRefreshDiscordPanels('intake')}
                     disabled={refreshingPanels}
-                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #nộp-tài-liệu
                   </button>
                   <button
                     onClick={() => handleRefreshDiscordPanels('search')}
                     disabled={refreshingPanels}
-                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #lấy-tài-liệu
                   </button>
@@ -3338,7 +3337,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         className={`h-9 sm:h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
                           newChannelKind === 'text'
                             ? 'bg-[#142234] text-[#38BDF8] ring-[#233B59]'
-                            : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
+                            : 'bg-[#0B0911] text-[#949494] ring-[#32244d]'
                         }`}
                       >
                         # Kênh văn bản (Text)
@@ -3348,8 +3347,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         onClick={() => setNewChannelKind('voice')}
                         className={`h-9 sm:h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
                           newChannelKind === 'voice'
-                            ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                            : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
+                            ? 'bg-[#221a35] text-[#C4A6FF] ring-[#32244d]'
+                            : 'bg-[#0B0911] text-[#949494] ring-[#32244d]'
                         }`}
                       >
                         Kênh thoại (Voice)
@@ -3360,16 +3359,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={newChannelName}
                       onChange={(e) => setNewChannelName(e.target.value)}
                       placeholder="Tên kênh (VD: thảo-luận-toán)"
-                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
+                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
                     />
                     <select
                       value={newChannelCategoryId}
                       onChange={(e) => setNewChannelCategoryId(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
-                      <option value="" className="bg-[#110F18]">-- Danh mục (Category) tự động --</option>
+                      <option value="" className="bg-[#0D0A14]">-- Danh mục (Category) tự động --</option>
                       {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id} className="bg-[#110F18]">
+                        <option key={cat.id} value={cat.id} className="bg-[#0D0A14]">
                           {cat.name}
                         </option>
                       ))}
@@ -3380,7 +3379,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={newChannelTopic}
                         onChange={(e) => setNewChannelTopic(e.target.value)}
                         placeholder="Chủ đề kênh (Topic)..."
-                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
+                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#38BDF8]"
                       />
                     ) : (
                       <input
@@ -3390,7 +3389,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={newChannelLimit}
                         onChange={(e) => setNewChannelLimit(Number(e.target.value))}
                         placeholder="Giới hạn thành viên (0 = Không giới hạn)"
-                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white tabular-nums"
+                        className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white tabular-nums"
                       />
                     )}
                     <button
@@ -3406,7 +3405,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   {/* Broadcast Embed Form */}
                   <form
                     onSubmit={handleSendAnnouncement}
-                    className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-3.5"
+                    className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-3.5"
                   >
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                       <Megaphone className="w-4 h-4 text-[#F59E0B]" />
@@ -3415,13 +3414,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <select
                       value={selectedChannelId}
                       onChange={(e) => setSelectedChannelId(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="w-full px-3 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
-                      <option value="" className="bg-[#110F18]">-- Chọn kênh nhận thông báo --</option>
+                      <option value="" className="bg-[#0D0A14]">-- Chọn kênh nhận thông báo --</option>
                       {channels
                         .filter((c) => c.kind !== 'voice')
                         .map((c) => (
-                          <option key={c.channel_id} value={c.channel_id} className="bg-[#110F18]">
+                          <option key={c.channel_id} value={c.channel_id} className="bg-[#0D0A14]">
                             {c.name} ({c.category})
                           </option>
                         ))}
@@ -3431,14 +3430,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={announceTitle}
                       onChange={(e) => setAnnounceTitle(e.target.value)}
                       placeholder="Tiêu đề thông báo..."
-                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     />
                     <textarea
                       rows={4}
                       value={announceMsg}
                       onChange={(e) => setAnnounceMsg(e.target.value)}
                       placeholder="Nội dung thông báo (hỗ trợ Markdown Discord)..."
-                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
@@ -3448,7 +3447,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             type="button"
                             onClick={() => setAnnounceColor(c)}
                             className={`w-6 h-6 rounded-md ring-1 cursor-pointer ${
-                              announceColor === c ? 'ring-white scale-110' : 'ring-[#262235]'
+                              announceColor === c ? 'ring-white scale-110' : 'ring-[#32244d]'
                             }`}
                             style={{ backgroundColor: c }}
                           />
@@ -3467,16 +3466,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 </div>
 
                 {/* Right 7 Cols: Channel List with Lock/Open & Delete */}
-                <div className="xl:col-span-7 bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                <div className="xl:col-span-7 bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2 tabular-nums">
-                      <Hash className="w-4 h-4 text-[#C6F24E]" />
+                      <Hash className="w-4 h-4 text-[#C4A6FF]" />
                       <span>Danh sách kênh trong máy chủ ({filteredChannels.length}/{channels.length})</span>
                     </h3>
                     <button
                       onClick={() => fetchChannels(selectedGuildId, true)}
                       disabled={loadingChannels}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 self-start cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1 self-start cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingChannels ? 'animate-spin' : ''}`} />
                       <span>Làm mới</span>
@@ -3492,7 +3491,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         value={channelSearch}
                         onChange={(e) => setChannelSearch(e.target.value)}
                         placeholder="Tìm tên kênh, danh mục hoặc chủ đề..."
-                        className="w-full pl-8 pr-3 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white focus:outline-none focus:ring-[#C6F24E]"
+                        className="w-full pl-8 pr-3 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white focus:outline-none focus:ring-[#FFB8E6]"
                       />
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -3509,8 +3508,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           onClick={() => setChannelKindFilter(cf.id)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-medium ring-1 transition cursor-pointer ${
                             channelKindFilter === cf.id
-                              ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                              : 'bg-[#0B0911] text-[#949494] ring-[#1E1B2B] hover:text-white'
+                              ? 'bg-[#221a35] text-[#C4A6FF] ring-[#32244d]'
+                              : 'bg-[#0B0911] text-[#949494] ring-[#221a35] hover:text-white'
                           }`}
                         >
                           {cf.label}
@@ -3528,12 +3527,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     {filteredChannels.map((ch) => (
                       <div
                         key={ch.channel_id}
-                        className="p-3 rounded-xl bg-[#161421] hover:bg-[#1B1828] ring-1 ring-[#262235] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                        className="p-3 rounded-xl bg-[#14101F] hover:bg-[#1B1828] ring-1 ring-[#32244d] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-xs sm:text-sm text-white">{ch.name}</span>
-                            <span className="px-2 py-0.5 text-[10px] rounded bg-[#0B0911] text-[#B4B4B4] ring-1 ring-[#262235]">
+                            <span className="px-2 py-0.5 text-[10px] rounded bg-[#0B0911] text-[#B4B4B4] ring-1 ring-[#32244d]">
                               {ch.category}
                             </span>
                             {ch.is_private ? (
@@ -3600,7 +3599,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#C6F24E]" />
+                      <Sparkles className="w-4 h-4 text-[#C4A6FF]" />
                       <h3 className="text-sm sm:text-base font-bold text-white">
                         Trung Tâm Nâng Cấp Hệ Thống &amp; Đồng Bộ 3 Kho Mã Nguồn (OTA Upgrade Center)
                       </h3>
@@ -3621,16 +3620,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       onClick={handleCheckSystemUpdate}
                       disabled={checkingUpdate}
-                      className="h-9 px-3.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-3.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin text-[#C6F24E]' : ''}`} />
+                      <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin text-[#C4A6FF]' : ''}`} />
                       <span>{checkingUpdate ? 'Đang kiểm tra 3 Repo...' : 'Kiểm tra Bản Cập Nhật'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleApplySystemUpgrade}
                       disabled={applyingUpdate}
-                      className="h-9 px-4 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-4 rounded-lg bg-[#C4A6FF] hover:bg-[#D7BCFF] text-[#0D0A14] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{applyingUpdate ? 'Đang nâng cấp OTA...' : 'Kích Hoạt Nâng Cấp OTA (3 Repo)'}</span>
@@ -3677,7 +3676,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     >
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#C6F24E]">{repo.label}</span>
+                          <span className="text-xs font-bold text-[#C4A6FF]">{repo.label}</span>
                           <span className="px-2 py-0.5 rounded bg-[#13261C] text-[#3FC07A] ring-1 ring-[#23422D] text-[10px] font-mono tabular-nums">
                             #{repo.hash}
                           </span>
@@ -3701,7 +3700,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
                 {/* Nhật ký Commit / Changelog mới nhất */}
                 {updateStatus?.commits && updateStatus.commits.length > 0 && (
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] space-y-1">
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] space-y-1">
                     <div className="text-[11px] font-semibold text-[#949494]">
                       Nhật ký Commit &amp; Bản dựng mới nhất:
                     </div>
@@ -3716,7 +3715,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Local Runtime & Hot-Reload */}
-                <div className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                <div className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                       <Cloud className="w-4 h-4 text-[#3FC07A]" />
@@ -3727,7 +3726,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] text-xs text-[#E2E2E2]">
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] text-xs text-[#E2E2E2]">
                     <div className="text-[11px] text-[#949494] mb-0.5">Chế độ vận hành hiện tại:</div>
                     <div className="font-semibold">
                       Đồng bộ trực tiếp Turso libSQL Cloud ↔ Discord Bot (Không phụ thuộc GitHub)
@@ -3738,7 +3737,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <button
                       onClick={() => fetchConfig(true)}
                       disabled={loadingConfig}
-                      className="h-9 px-3.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-3.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingConfig ? 'animate-spin' : ''}`} />
                       <span>Kiểm tra trạng thái Bot</span>
@@ -3754,7 +3753,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <button
                       onClick={handleHotReload}
                       disabled={reloadingBot}
-                      className="h-9 px-3.5 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-3.5 rounded-lg bg-[#C4A6FF] hover:bg-[#D7BCFF] text-[#0D0A14] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>{reloadingBot ? 'Đang Reload Cogs...' : 'Hot-Reload toàn bộ Cogs'}</span>
@@ -3763,7 +3762,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 </div>
 
                 {/* API Gateway Switcher */}
-                <div className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-4">
+                <div className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-4">
                   <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                     <ExternalLink className="w-4 h-4 text-[#38BDF8]" />
                     <span>Cấu hình cổng kết nối API Gateway</span>
@@ -3774,7 +3773,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={customUrlInput}
                       onChange={(e) => setCustomUrlInput(e.target.value)}
                       placeholder="Để trống để dùng Vercel Cloud Bridge mặc định"
-                      className="flex-1 min-w-0 px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs font-mono tabular-nums text-white"
+                      className="flex-1 min-w-0 px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs font-mono tabular-nums text-white"
                     />
                     <button
                       onClick={() => handleSaveApiEndpoint(customUrlInput)}
@@ -3790,7 +3789,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={testingUrl}
                       onClick={() => handleSaveApiEndpoint(DEFAULT_TUNNEL_URL)}
-                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] disabled:opacity-50 ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] disabled:opacity-50 ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                     >
                       Vercel Cloud Bridge (Mặc định)
                     </button>
@@ -3798,7 +3797,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={testingUrl}
                       onClick={() => handleSaveApiEndpoint(LOCAL_API_URL)}
-                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] disabled:opacity-50 ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#14101F] hover:bg-[#221a35] disabled:opacity-50 ring-1 ring-[#32244d] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                     >
                       Localhost (127.0.0.1:8080)
                     </button>
@@ -3824,7 +3823,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           showFeedback('error', 'Không thể kết nối cầu nối Bot ↔ Web, vui lòng kiểm tra mạng.');
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#1B2214] hover:bg-[#242E1A] ring-1 ring-[#2E3B1E] text-[#C6F24E] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#221a35] hover:bg-[#32244d] ring-1 ring-[#32244d] text-[#C4A6FF] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3 h-3" />
                       <span>Kiểm tra Cầu nối Trực tiếp Bot ↔ Web</span>
@@ -3834,7 +3833,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               </div>
 
               {/* 7-Layer Defense-in-Depth Security Shield & Infinite Discord Vault Card */}
-              <div className="bg-[#110F18] ring-1 ring-[#2E3B1E] rounded-xl p-5 space-y-4">
+              <div className="bg-[#0D0A14] ring-1 ring-[#32244d] rounded-xl p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#C6F24E]" />
@@ -3846,50 +3845,50 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <span className="px-2.5 py-0.5 text-[11px] font-mono rounded-md bg-[#13261C] text-[#3FC07A] ring-1 ring-[#23422D] tabular-nums">
                       Kênh Lưu Trữ: #1556682296235393034 (∞ Vô hạn)
                     </span>
-                    <span className="px-2.5 py-0.5 text-[11px] font-mono rounded-md bg-[#1B2214] text-[#C6F24E] ring-1 ring-[#2E3B1E] tabular-nums">
+                    <span className="px-2.5 py-0.5 text-[11px] font-mono rounded-md bg-[#221a35] text-[#C4A6FF] ring-1 ring-[#32244d] tabular-nums">
                       Webhook Discord: ĐÃ TẮT (Direct RPC)
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
-                    <div className="font-semibold text-[#C6F24E]">Lớp 1 · Origin &amp; HSTS Guard</div>
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
+                    <div className="font-semibold text-[#C4A6FF]">Lớp 1 · Origin &amp; HSTS Guard</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Strict CORS Allowlist, HSTS 2 năm, X-Frame SAMEORIGIN, nosniff.
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
-                    <div className="font-semibold text-[#C6F24E]">Lớp 2 · Rate-Limit &amp; Anti-BruteForce</div>
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
+                    <div className="font-semibold text-[#C4A6FF]">Lớp 2 · Rate-Limit &amp; Anti-BruteForce</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Giới hạn tần suất theo IP (Read/Write/Admin/Upload) + tự khóa IP 10 phút nếu sai xác thực.
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
-                    <div className="font-semibold text-[#C6F24E]">Lớp 3 · Discord OAuth2 + RBAC</div>
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
+                    <div className="font-semibold text-[#C4A6FF]">Lớp 3 · Discord OAuth2 + RBAC</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Xác thực Bearer Token trực tiếp với Discord API + kiểm tra Role Quản trị viên.
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
-                    <div className="font-semibold text-[#C6F24E]">Lớp 4 · HMAC-SHA256 Signed RPC</div>
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
+                    <div className="font-semibold text-[#C4A6FF]">Lớp 4 · HMAC-SHA256 Signed RPC</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Mọi lệnh Web ↔ Bot đều ký số HMAC-SHA256 kèm chống phát lại (Anti-Replay ±300s).
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                     <div className="font-semibold text-[#3FC07A]">Lớp 5 · Magic-Byte &amp; SHA-256 Gate</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Quét chữ ký byte tệp (%PDF, PK/DOCX), chặn mã độc EXE/ELF/PHP/Script &amp; đối chiếu SHA-256.
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                     <div className="font-semibold text-[#3FC07A]">Lớp 6 · Deep Payload Sanitizer</div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Lọc đệ quy chống Prototype Pollution (__proto__), XSS Script Injection &amp; Null-Byte.
                     </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235] sm:col-span-2">
+                  <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] sm:col-span-2">
                     <div className="font-semibold text-[#38BDF8]">
                       Lớp 7 · Cầu Nối Trực Tiếp Bot ↔ Web &amp; Kho Đề Vô Hạn (#1556682296235393034)
                     </div>
@@ -3903,41 +3902,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
               {/* Runtime Info */}
               {configData && (
-                <div className="bg-[#110F18] ring-1 ring-[#1E1B2B] rounded-xl p-5 space-y-3">
+                <div className="bg-[#0D0A14] ring-1 ring-[#221a35] rounded-xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                      <HardDrive className="w-4 h-4 text-[#C6F24E]" />
+                      <HardDrive className="w-4 h-4 text-[#C4A6FF]" />
                       <span>Thông số vận hành Bot &amp; Cogs đang hoạt động</span>
                     </h3>
                     <button
                       onClick={() => fetchConfig(true)}
                       disabled={loadingConfig}
-                      className="text-xs text-[#C6F24E] hover:text-white flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-[#C4A6FF] hover:text-white flex items-center gap-1 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingConfig ? 'animate-spin' : ''}`} />
                       <span>Làm mới</span>
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                       <div className="text-[11px] text-[#949494]">Bot User</div>
                       <div className="text-sm font-semibold text-white mt-0.5">
                         {String(configData.bot?.user || 'Orbit#6143')}
                       </div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                       <div className="text-[11px] text-[#949494]">Độ trễ Gateway</div>
                       <div className="text-sm font-semibold text-[#3FC07A] mt-0.5 tabular-nums">
                         {String(configData.bot?.ping_ms ?? 0)} ms
                       </div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                       <div className="text-[11px] text-[#949494]">Số Cogs đã nạp</div>
-                      <div className="text-sm font-semibold text-[#C6F24E] mt-0.5 tabular-nums">
+                      <div className="text-sm font-semibold text-[#C4A6FF] mt-0.5 tabular-nums">
                         {String(configData.runtime?.cogs_loaded ?? 0)} Cogs
                       </div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#262235]">
+                    <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d]">
                       <div className="text-[11px] text-[#949494]">Dung lượng SQLite Local</div>
                       <div className="text-sm font-semibold text-[#38BDF8] mt-0.5 tabular-nums">
                         {formatBytes(Number(configData.runtime?.db_size_bytes || 0))}
@@ -3960,8 +3959,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     onClick={() => setLogSubView('console')}
                     className={`h-9 sm:h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
                       logSubView === 'console'
-                        ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                        : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
+                        ? 'bg-[#221a35] text-[#C4A6FF] ring-[#32244d]'
+                        : 'bg-[#0B0911] text-[#949494] ring-[#32244d]'
                     }`}
                   >
                     <ScrollText className="w-3.5 h-3.5" />
@@ -3972,7 +3971,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     className={`h-9 sm:h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
                       logSubView === 'audit'
                         ? 'bg-[#281F12] text-[#FCD34D] ring-[#45341B]'
-                        : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
+                        : 'bg-[#0B0911] text-[#949494] ring-[#32244d]'
                     }`}
                   >
                     <ClipboardList className="w-3.5 h-3.5" />
@@ -3987,40 +3986,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={logFilter}
                       onChange={(e) => setLogFilter(e.target.value)}
                       placeholder="Lọc từ khóa trong log..."
-                      className="px-3 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="px-3 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     />
                     <select
                       value={logLevel}
                       onChange={(e) => setLogLevel(e.target.value as 'ALL' | 'INFO' | 'WARNING' | 'ERROR')}
-                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
+                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white"
                     >
-                      <option value="ALL" className="bg-[#110F18]">Mức: ALL</option>
-                      <option value="INFO" className="bg-[#110F18]">INFO</option>
-                      <option value="WARNING" className="bg-[#110F18]">WARNING</option>
-                      <option value="ERROR" className="bg-[#110F18]">ERROR</option>
+                      <option value="ALL" className="bg-[#0D0A14]">Mức: ALL</option>
+                      <option value="INFO" className="bg-[#0D0A14]">INFO</option>
+                      <option value="WARNING" className="bg-[#0D0A14]">WARNING</option>
+                      <option value="ERROR" className="bg-[#0D0A14]">ERROR</option>
                     </select>
                     <select
                       value={logCount}
                       onChange={(e) => setLogCount(Number(e.target.value))}
-                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white tabular-nums"
+                      className="px-2.5 py-1.5 bg-[#0B0911] ring-1 ring-[#32244d] rounded-lg text-xs text-white tabular-nums"
                     >
-                      <option value={100} className="bg-[#110F18]">100 dòng</option>
-                      <option value={200} className="bg-[#110F18]">200 dòng</option>
-                      <option value={500} className="bg-[#110F18]">500 dòng</option>
+                      <option value={100} className="bg-[#0D0A14]">100 dòng</option>
+                      <option value={200} className="bg-[#0D0A14]">200 dòng</option>
+                      <option value={500} className="bg-[#0D0A14]">500 dòng</option>
                     </select>
                     <label className="flex items-center gap-1.5 text-xs text-[#B4B4B4] cursor-pointer px-2">
                       <input
                         type="checkbox"
                         checked={autoRefreshLogs}
                         onChange={(e) => setAutoRefreshLogs(e.target.checked)}
-                        className="accent-[#C6F24E]"
+                        className="accent-[#C4A6FF]"
                       />
                       <span>Tự làm mới</span>
                     </label>
                     <button
                       onClick={fetchLogs}
                       disabled={loadingLogs}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? 'animate-spin' : ''}`} />
                       <span>Tải lại</span>
@@ -4030,7 +4029,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={fetchAuditLogs}
                     disabled={loadingAudit}
-                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#14101F] hover:bg-[#221a35] ring-1 ring-[#32244d] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingAudit ? 'animate-spin' : ''}`} />
                     <span>Làm mới Audit Log</span>
@@ -4039,7 +4038,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               </div>
 
               {logSubView === 'console' ? (
-                <pre className="bg-[#08070C] ring-1 ring-[#1E1B2B] rounded-xl p-4 font-mono text-[11px] leading-relaxed max-h-[540px] overflow-y-auto space-y-1 whitespace-pre-wrap">
+                <pre className="bg-[#08070C] ring-1 ring-[#221a35] rounded-xl p-4 font-mono text-[11px] leading-relaxed max-h-[540px] overflow-y-auto space-y-1 whitespace-pre-wrap">
                   {filteredLogLines.length === 0 ? (
                     <AdminListState loading={loadingLogs}>
                       {loadingLogs ? 'Đang tải nhật ký…' : 'Không có dòng log nào.'}
@@ -4071,7 +4070,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     auditEntries.map((en) => (
                       <div
                         key={en.id}
-                        className="p-3.5 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        className="p-3.5 rounded-xl bg-[#0D0A14] ring-1 ring-[#221a35] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0 [overflow-wrap:anywhere]">
                           <span className="font-semibold text-[#FCD34D]">{en.action}</span> · Thực hiện bởi{' '}

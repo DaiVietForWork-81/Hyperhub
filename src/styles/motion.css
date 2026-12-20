@@ -25,6 +25,7 @@
 
   /* Scale & blur tokens (Animate UI) */
   --hh-scale-press: 0.97;
+  --hh-scale-press-sm: 0.965;
   --hh-scale-choice: 0.985;
   --hh-blur-icon: blur(2px);
   --hh-blur-surface: blur(4px);
@@ -224,7 +225,11 @@
       transform: scale(0.84);
     }
   }
-  .hh-swap-panel { animation: hh-panel-swap-in 180ms var(--hh-ease-out) both; }
+  .hh-swap-panel > * { animation: hh-panel-swap-in 150ms var(--hh-ease-out) both; }
+  .hh-swap-panel > :nth-child(2) { animation-delay: 30ms; }
+  .hh-swap-panel > :nth-child(3) { animation-delay: 60ms; }
+  .hh-swap-panel > :nth-child(4) { animation-delay: 90ms; }
+  .hh-swap-panel > :nth-child(n+5) { animation-delay: 120ms; }
   .hh-swap-icon { animation: hh-icon-swap-in 180ms var(--hh-ease-out) both; }
 
   /* Staggered Card & Queue Item Entrance (Emil Kowalski Spring-Out 60fps) */
@@ -368,6 +373,7 @@
   .hh-intro-pixel,
   .hh-intro-words .hh-word-inner,
   .hh-swap-panel,
+  .hh-swap-panel > *,
   .hh-swap-icon,
   .hh-card-pop,
   .hh-badge-pop,
@@ -420,7 +426,7 @@
   to { opacity: 1; }
 }
 @keyframes hh-pop-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.975); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes hh-reveal-down {
@@ -442,8 +448,9 @@
 .hh-modal-backdrop-in {
   animation: hh-fade-only 180ms var(--hh-ease-out) both;
 }
+/* Backdrop fade 180ms chạy trước; modal vào sau 140ms — nhịp 2 lớp tinh tế */
 .hh-modal-pop-in {
-  animation: hh-pop-in 220ms var(--hh-ease-out) both;
+  animation: hh-pop-in 240ms var(--hh-ease-out) 140ms both;
 }
 .hh-reveal-in,
 .hh-hub-shell details[open] > div {
@@ -457,7 +464,7 @@
   transition-timing-function: var(--hh-ease-out);
 }
 :where(.hh-hub-shell, [role='dialog']) :is(button, [role='tab']):not(:disabled):active {
-  transform: scale(var(--hh-scale-press));
+  transform: scale(var(--hh-scale-press-sm, 0.965));
 }
 @media (hover: hover) and (pointer: fine) {
   :where(.hh-hub-shell) [role='tab']:not([aria-selected='true']):hover {

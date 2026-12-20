@@ -1484,10 +1484,10 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
               }
               fileInputRef.current?.click();
             }}
-            className={`relative border-2 border-dashed rounded-3xl p-6 sm:p-12 text-center transition-all duration-300 cursor-pointer ${
+            className={`relative border-2 border-dashed rounded-xl p-5 sm:p-10 text-center transition-[border-color,background-color,transform] duration-200 cursor-pointer ${
               isDragging
-                ? 'ux-drop-active border-purple-400 bg-purple-500/15 scale-[1.02]'
-                : 'border-white/10 hover:border-purple-500/40 bg-slate-950/60 hover:scale-[1.004]'
+                ? 'ux-drop-active border-purple-400 bg-purple-500/15 scale-[1.01]'
+                : 'border-[#221a35] hover:border-[#32244d] bg-[#0D0A14]'
             }`}
           >
             <input
@@ -1535,7 +1535,7 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
           </div>
 
           {generalError && (
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-rose-300 text-xs sm:text-sm">
+            <div className="p-4 rounded-xl bg-[#14101F] border border-rose-500/30 flex items-center gap-3 text-rose-300 text-xs sm:text-sm">
               <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
               <span>{generalError}</span>
             </div>
@@ -1580,7 +1580,7 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
                       type="button"
                       onClick={handleBatchUpload}
                       disabled={isUploading || pendingCount === 0}
-                      className="ux-btn-liquid px-6 py-2.5 rounded-2xl font-bold text-xs sm:text-sm bg-gradient-to-r from-purple-600 via-fuchsia-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-900/40 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                      className="ux-btn-liquid px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-purple-600 via-fuchsia-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-900/40 flex items-center gap-2 transition-[background-color,transform,opacity] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isUploading ? (
                         <>

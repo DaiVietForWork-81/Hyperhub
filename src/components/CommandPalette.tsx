@@ -181,9 +181,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               <X className="w-4 h-4" />
             </button>
           ) : (
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-[#CEC4E8] border border-white/10">
+            <kbd className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-[#CEC4E8] border border-white/15 select-none transition-colors duration-200 hover:bg-white/20 hover:border-[#FFA8DC]/50">
               ESC
-            </span>
+            </kbd>
           )}
         </div>
 
@@ -208,7 +208,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         onSelectExam(exam);
                         onClose();
                       }}
-                      className="w-full text-left p-3 rounded-2xl bg-white/[0.02] hover:bg-[#FF3CA6]/12 focus-visible:bg-[#FF3CA6]/15 border border-transparent hover:border-[#FF3CA6]/35 focus-visible:border-[#FFA8DC]/50 flex items-center justify-between gap-3 cursor-pointer transition-all group"
+                      className="w-full text-left p-3 rounded-2xl bg-white/[0.02] hover:bg-[#FF3CA6]/12 focus-visible:bg-[#FF3CA6]/15 border border-transparent hover:border-[#FF3CA6]/35 focus-visible:border-[#FFA8DC]/50 flex items-center justify-between gap-3 cursor-pointer transition-[background-color,border-color,transform] duration-200 ease-out group"
                     >
                       <div className="overflow-hidden space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -282,12 +282,19 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
         {/* Footer shortcuts info */}
         <div className="px-5 py-3 border-t border-white/10 bg-[#08060E]/75 flex items-center justify-between text-[11px] text-[#988CB8]">
-          <div className="flex items-center gap-2">
-            <span>Dùng</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px] text-[#CEC4E8]">
-              Esc
-            </kbd>
-            <span>để thoát</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/10 font-mono text-[10px] text-[#CEC4E8] select-none">
+                ↑↓
+              </kbd>
+              <span>chọn</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/10 font-mono text-[10px] text-[#CEC4E8] select-none">
+                Esc
+              </kbd>
+              <span>thoát</span>
+            </span>
           </div>
           <span className="flex items-center gap-1.5 text-[#FFA8DC] font-semibold">
             <Search className="w-3 h-3" />

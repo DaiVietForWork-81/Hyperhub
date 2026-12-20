@@ -84,14 +84,14 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xl flex items-start gap-3 transition-colors duration-200 hh-toast-in ${
+              className={`pointer-events-auto p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md max-md:backdrop-blur-sm ring-1 ring-inset ring-white/5 shadow-xl flex items-start gap-3 transition-colors duration-200 hh-toast-in ${
                 isSuccess
-                  ? 'bg-[#100B1A]/96 border-emerald-500/40 text-emerald-200 shadow-emerald-950/30'
+                  ? 'bg-[#100B1A]/90 border-emerald-500/40 text-emerald-200 shadow-emerald-950/30'
                   : isError
-                  ? 'bg-[#100B1A]/96 border-rose-500/40 text-rose-200 shadow-rose-950/30'
+                  ? 'bg-[#100B1A]/90 border-rose-500/40 text-rose-200 shadow-rose-950/30'
                   : isWarning
-                  ? 'bg-[#100B1A]/96 border-amber-500/40 text-amber-200 shadow-amber-950/30'
-                  : 'bg-[#100B1A]/96 border-[#FF3CA6]/40 text-[#FFA8DC] shadow-black/50'
+                  ? 'bg-[#100B1A]/90 border-amber-500/40 text-amber-200 shadow-amber-950/30'
+                  : 'bg-[#100B1A]/90 border-[#FF3CA6]/40 text-[#FFA8DC] shadow-black/50'
               }`}
             >
               <div className="shrink-0 mt-0.5">

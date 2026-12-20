@@ -219,8 +219,11 @@ body {
     color: var(--hh-text-2);
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--hh-dur-hover) var(--hh-ease-soft);
+    transition:
+      color var(--hh-dur-hover) var(--hh-ease-soft),
+      transform var(--hh-dur-micro) var(--hh-ease-soft);
   }
+  .hh-nav-item:active { transform: scale(0.97); }
   .hh-nav-icon { width: 15px; height: 15px; transition: color var(--hh-dur-hover) var(--hh-ease-soft); }
   .hh-nav-item:hover,
   .hh-nav-item:focus-visible,
@@ -885,9 +888,11 @@ body {
     text-decoration: none;
     background: transparent;
     cursor: pointer;
-    transition: color var(--hh-dur-hover) var(--hh-ease-soft);
+    transition:
+      color var(--hh-dur-hover) var(--hh-ease-soft),
+      transform var(--hh-dur-micro) var(--hh-ease-soft);
   }
-  .hh-link:hover { color: var(--hh-text); }
+  .hh-link:hover { color: var(--hh-text); transform: translateX(2px); }
 
   /* ========================================================================
      CHAPTERS & RAIL
@@ -1273,7 +1278,7 @@ body {
   .hh-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
   .hh-pill--mint { color: var(--hh-mint); background: rgba(52, 211, 153, 0.14); }
   .hh-dream-label { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--hh-petal); }
-  .hh-dream-school { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
+  .hh-dream-school { margin: 0; font-size: clamp(22px, 5vw, 32px); line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
   .hh-dream-score { margin: 0; font-size: 16px; font-weight: 600; color: var(--hh-violet-2); }
   .hh-dream-quote { margin: 8px 0; padding: 12px 16px; border-radius: 10px; background: var(--hh-surface-2); font-size: 16px; line-height: 1.6; color: var(--hh-text-2); }
   .hh-feedback {
@@ -1395,7 +1400,13 @@ body {
     color: var(--hh-petal);
     background: var(--hh-surface-2);
     text-decoration: none;
+    transition:
+      background-color var(--hh-dur-hover) var(--hh-ease-soft),
+      color var(--hh-dur-hover) var(--hh-ease-soft),
+      transform var(--hh-dur-micro) var(--hh-ease-soft);
   }
+  .hh-founder-fb:hover { color: #fff; background: #2c1f47; }
+  .hh-founder-fb:active { transform: scale(0.97); }
   @media (max-width: 639px) {
     .hh-founder-fb { min-height: 44px; padding: 8px 16px; font-size: 14px; }
   }
@@ -1690,6 +1701,10 @@ body {
     background-color: rgba(17, 13, 27, 0.92);
     border: 1px solid #221a35;
     box-shadow: none;
+    transition: border-color 240ms var(--hh-ease-soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hh-command-deck:hover { border-color: #2d2344; }
   }
 
   .hh-orbit-logo-halo {
@@ -1719,6 +1734,7 @@ body {
     box-shadow: 0 6px 18px -6px rgba(214, 31, 121, 0.2);
     transform: translate3d(0, -2px, 0);
   }
+  .hh-subject-cell:active { transform: translate3d(0, 0, 0) scale(0.98); }
 
   /* High-Density Dossier Table Row (App-Screen Standard) */
   .hh-dossier-row {
@@ -1767,7 +1783,7 @@ body {
     background-color: #1b1826;
     border-color: #2d2840;
   }
-  .hh-hub-chip:active { transform: scale(0.98); }
+  .hh-hub-chip:active { transform: scale(var(--hh-scale-press-sm, 0.965)); }
   @media (max-width: 639px) {
     .hh-hub-chip { min-height: 44px; }
   }
@@ -1940,7 +1956,7 @@ body {
     height: 100%;
     border-radius: 999px;
     background-color: var(--hh-bloom);
-    transition: width 320ms var(--hh-ease-out);
+    transition: width 560ms var(--hh-ease-inout);
   }
 
   .hh-cd-sessions {

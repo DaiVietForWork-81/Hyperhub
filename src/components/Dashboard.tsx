@@ -4237,6 +4237,8 @@ const DashboardContent: React.FC<DashboardProps> = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5" aria-busy="true" aria-label="Đang đồng bộ danh sách đề thi">
                       <div className="h-32 rounded-2xl skeleton-shimmer" />
                       <div className="h-32 rounded-2xl skeleton-shimmer" />
+                      <div className="h-32 rounded-2xl skeleton-shimmer" />
+                      <div className="h-32 rounded-2xl skeleton-shimmer" />
                     </div>
                   ) : (
                     <div className="py-12 text-center text-sm text-white/45">
@@ -4797,9 +4799,9 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   type="button"
                   onClick={() => setShowBookmarksOnly((b) => !b)}
                   data-active={showBookmarksOnly}
-                  className="hh-hub-chip"
+                  className="hh-hub-chip group"
                 >
-                  <Star className={`w-3.5 h-3.5 ${showBookmarksOnly ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
+                  <Star className={`w-3.5 h-3.5 transition-transform duration-200 group-hover:scale-110 ${showBookmarksOnly ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
                   <span>{showBookmarksOnly ? 'Đang xem Tủ Sách' : `Tủ Sách (${bookmarkedIds.size})`}</span>
                 </button>
 
@@ -4855,11 +4857,11 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
                 {visibleCount < displayedDocuments.length && (
                   <div className="p-4 rounded-xl hh-hub-surface flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span className="text-[13px] text-white/60">
+                    <span className="text-[13px] text-white/60 tabular-nums">
                       Đang hiển thị <strong className="text-white">{paginatedDocuments.length}</strong> /{' '}
                       <strong className="text-[#FFB8E6]">{displayedDocuments.length}</strong> đề thi
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       <PixelButton
                         variant="primary"
                         onClick={() => setVisibleCount((prev) => Math.min(prev + 24, displayedDocuments.length))}
@@ -4878,7 +4880,13 @@ const DashboardContent: React.FC<DashboardProps> = ({
               </div>
             ) : (
               <SpotSurface className="hh-hub-surface p-10 text-center space-y-4">
-                <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto">
+                  {showBookmarksOnly ? (
+                    <Star className="w-6 h-6 text-amber-400" />
+                  ) : (
+                    <AlertTriangle className="w-6 h-6 text-amber-400" />
+                  )}
+                </div>
                 <div className="space-y-1">
                   <div className="text-base font-extrabold text-white">
                     {showBookmarksOnly

@@ -273,7 +273,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       {/* ===================================================================== */}
       {/* KHUNG DANH MỤC KHÓA HỌC & GIÁO TRÌNH MẪU (UNIFIED SURFACE)            */}
       {/* ===================================================================== */}
-      <div className="hh-hub-surface p-5 sm:p-6 space-y-5">
+      <div className="hh-hub-surface p-4 sm:p-6 space-y-4 sm:space-y-5">
         {/* Lộ trình học gợi ý (paths[]) */}
         {paths.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -283,7 +283,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
               aria-pressed={selectedPathId === 'ALL'}
               data-active={selectedPathId === 'ALL'}
               onClick={() => setSelectedPathId('ALL')}
-              className="hh-hub-chip"
+              className="hh-hub-chip tabular-nums data-[active=true]:border-[#7C3AED] data-[active=true]:bg-[#241a38]"
             >
               <span>Tất cả lộ trình</span>
             </button>
@@ -299,7 +299,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                   setSelectedGrade('ALL');
                   setSearchQuery('');
                 }}
-                className="hh-hub-chip"
+                className="hh-hub-chip tabular-nums data-[active=true]:border-[#7C3AED] data-[active=true]:bg-[#241a38]"
               >
                 <span>{p.title}</span>
               </button>
@@ -315,7 +315,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
               aria-pressed={selectedSubject === 'ALL'}
               onClick={() => setSelectedSubject('ALL')}
               data-active={selectedSubject === 'ALL'}
-              className="hh-hub-chip"
+              className="hh-hub-chip tabular-nums data-[active=true]:border-[#7C3AED] data-[active=true]:bg-[#241a38]"
             >
               <span>Tất cả môn ({catalog.courses.length})</span>
             </button>
@@ -326,7 +326,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                 aria-pressed={selectedGrade === g.id}
                 onClick={() => setSelectedGrade(g.id)}
                 data-active={selectedGrade === g.id}
-                className="hh-hub-chip"
+                className="hh-hub-chip tabular-nums data-[active=true]:border-[#7C3AED] data-[active=true]:bg-[#241a38]"
               >
                 <span>{g.label}</span>
               </button>
@@ -496,10 +496,11 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                     <button
                       type="button"
                       onClick={() => setActivePlayerCourse(course)}
-                      className="px-3 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors min-h-[40px]"
+                      className="group px-3 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors duration-200 motion-reduce:transition-none min-h-[40px]"
                     >
                       <Rocket className="w-3.5 h-3.5" />
                       <span>Vào học</span>
+                      <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-0.5" />
                     </button>
                   )}
 

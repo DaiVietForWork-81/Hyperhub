@@ -1241,13 +1241,13 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [qNum]: prev[qNum] === opt ? '' : opt,
                                   }))
                                 }
-                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-md text-[11px] font-mono font-black transition-all cursor-pointer disabled:cursor-not-allowed ${
+                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-md text-[11px] font-mono font-black transition-[background-color,color,box-shadow,transform] duration-200 ease-out cursor-pointer disabled:cursor-not-allowed ${
                                   isRight
-                                    ? 'bg-emerald-500 text-black'
+                                    ? 'bg-emerald-500 text-black ring-1 ring-emerald-500/40'
                                     : isWrong
-                                    ? 'bg-rose-500 text-white'
+                                    ? 'bg-rose-500 text-white ring-1 ring-rose-500/40'
                                     : active
-                                    ? 'bg-[#d61f79] text-white'
+                                    ? 'bg-[#d61f79] text-white ring-1 ring-[#d61f79]/40'
                                     : 'bg-white/5 text-slate-400 hover:bg-white/15 hover:text-white'
                                 }`}
                               >
@@ -1290,9 +1290,9 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [key]: p[key] === true ? null : true,
                                   }))
                                 }
-                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed transition-[background-color,color,box-shadow,transform] duration-200 ease-out ${
                                   val === true
-                                    ? 'bg-emerald-500 text-black'
+                                    ? 'bg-emerald-500 text-black ring-1 ring-emerald-500/40'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
                                 }`}
                               >
@@ -1307,9 +1307,9 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [key]: p[key] === false ? null : false,
                                   }))
                                 }
-                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed transition-[background-color,color,box-shadow,transform] duration-200 ease-out ${
                                   val === false
-                                    ? 'bg-rose-500 text-white'
+                                    ? 'bg-rose-500 text-white ring-1 ring-rose-500/40'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
                                 }`}
                               >

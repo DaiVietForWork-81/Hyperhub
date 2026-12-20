@@ -127,7 +127,7 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
 
   return (
     <div className="rounded-2xl border border-[#32244d] bg-[#0D0A14] p-4 sm:p-5 space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <TrendingUp size={16} className="text-[#9B5CFF]" /> Tiến độ học tập
           <span className="text-[10px] font-mono text-[#B6A9D4] font-normal">(10 lượt gần nhất)</span>
@@ -138,7 +138,7 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
               type="button"
               onClick={() => void openSrsReview()}
               disabled={srsLoading}
-              className="min-h-[36px] px-2.5 rounded-lg border border-[#32244d] bg-[#14101F] text-[11px] font-semibold text-[#FFB8E6] hover:bg-[#7C3AED]/15 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] disabled:opacity-50"
+              className="min-h-[36px] px-2.5 rounded-lg border border-[#32244d] bg-[#14101F] text-[11px] font-semibold tabular-nums text-[#FFB8E6] hover:bg-[#7C3AED]/15 flex items-center gap-1.5 transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] disabled:opacity-50"
               aria-label={`Ôn ${dueCards.length} thẻ SRS đến hạn`}
             >
               {srsLoading && <Loader2 size={12} className="animate-spin" />}
@@ -159,9 +159,9 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
       {showSkeleton ? (
         <div className="space-y-3" aria-busy="true" aria-label="Đang tải tiến độ học tập">
           <div className="grid grid-cols-3 gap-2">
-            <div className="h-16 rounded-xl skeleton-shimmer" />
-            <div className="h-16 rounded-xl skeleton-shimmer" />
-            <div className="h-16 rounded-xl skeleton-shimmer" />
+            <div className="h-[68px] rounded-xl skeleton-shimmer" />
+            <div className="h-[68px] rounded-xl skeleton-shimmer" />
+            <div className="h-[68px] rounded-xl skeleton-shimmer" />
           </div>
           <div className="h-10 rounded-xl skeleton-shimmer" />
           <div className="h-10 rounded-xl skeleton-shimmer" />
@@ -170,15 +170,15 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
         <>
           {/* Số liệu tổng hợp */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+            <div className="rounded-xl bg-[#14101F] border border-[#221a35] p-3 text-center">
               <p className="text-lg font-black text-[#FF4FCB] tabular-nums">{attempts.length}</p>
               <p className="text-[10px] text-[#B6A9D4] font-semibold">Lần thi</p>
             </div>
-            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+            <div className="rounded-xl bg-[#14101F] border border-[#221a35] p-3 text-center">
               <p className="text-lg font-black text-emerald-400 tabular-nums">{avgScore}</p>
               <p className="text-[10px] text-[#B6A9D4] font-semibold">Điểm TB</p>
             </div>
-            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+            <div className="rounded-xl bg-[#14101F] border border-[#221a35] p-3 text-center">
               <p className="text-lg font-black text-[#38BDF8] tabular-nums">{totalMinutes}</p>
               <p className="text-[10px] text-[#B6A9D4] font-semibold">Phút học</p>
             </div>
@@ -215,7 +215,7 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
               <History size={12} /> Lịch sử làm bài
             </p>
             {attempts.length === 0 ? (
-              <div className="text-xs text-[#B6A9D4] bg-[#14101F] border border-[#242033] rounded-xl p-3.5">
+              <div className="text-xs text-[#B6A9D4] bg-[#14101F] border border-[#221a35] rounded-xl p-3.5">
                 Chưa có lịch sử làm bài.{' '}
                 {onOpenExamVault && (
                   <button type="button" onClick={onOpenExamVault} className="text-[#FF4FCB] font-bold hover:underline">
@@ -225,7 +225,7 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
               </div>
             ) : (
               attempts.slice(0, 5).map((a) => (
-                <div key={a.id} className="flex items-center gap-2.5 text-xs px-3 py-2 rounded-lg bg-[#14101F] border border-[#242033]">
+                <div key={a.id} className="flex items-center gap-2.5 text-xs px-3 py-2 rounded-lg bg-[#14101F] border border-[#221a35]">
                   <span
                     className={`font-mono font-black tabular-nums ${
                       a.raw_max <= 0

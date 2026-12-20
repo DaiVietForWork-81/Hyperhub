@@ -208,13 +208,13 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
                     type="button"
                     disabled={quizSubmitted}
                     onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: opt.key }))}
-                    className={`w-full min-h-[44px] text-left px-3 py-2.5 rounded-lg border text-sm flex items-start gap-2.5 transition-colors ${
+                    className={`w-full min-h-[44px] text-left px-3 py-2.5 rounded-lg border text-sm flex items-start gap-2.5 transition-colors duration-200 ease-out ${
                       isCorrect
-                        ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-200'
+                        ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-200 ring-1 ring-emerald-500/35'
                         : isWrongPick
-                        ? 'border-rose-500/60 bg-rose-500/10 text-rose-200'
+                        ? 'border-rose-500/60 bg-rose-500/10 text-rose-200 ring-1 ring-rose-500/35'
                         : selected
-                        ? 'border-[#9B5CFF] bg-[#9B5CFF]/10 text-[#F8F4FF]'
+                        ? 'border-[#9B5CFF] bg-[#9B5CFF]/10 text-[#F8F4FF] ring-1 ring-[#9B5CFF]/35'
                         : 'border-[#32244d] bg-[#0B0911] text-[#B6A9D4] hover:border-[#9B5CFF]/50'
                     }`}
                   >
@@ -235,7 +235,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
 
         {result && (
           <div
-            className={`rounded-xl border p-4 flex items-center gap-3 ${
+            className={`rounded-xl border p-4 flex items-center gap-3 hh-reveal-in ${
               passed ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-amber-500/50 bg-amber-500/10'
             }`}
           >
@@ -368,7 +368,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
             <p id="course-player-title" className="text-sm font-bold text-white truncate">{course.title}</p>
             <div className="flex items-center gap-2 mt-1">
               <div className="h-1.5 flex-1 rounded-full bg-[#1d1a29] overflow-hidden max-w-[220px]">
-                <div className="h-full rounded-full bg-[#9B5CFF] transition-all" style={{ width: `${progressPercent}%` }} />
+                <div className="h-full rounded-full bg-[#9B5CFF] transition-[width] duration-500 ease-out" style={{ width: `${progressPercent}%` }} />
               </div>
               <span className="text-[11px] text-[#B6A9D4] font-mono">
                 {completedCount}/{lessons.length} bài ({progressPercent}%)
