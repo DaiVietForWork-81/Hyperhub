@@ -697,6 +697,8 @@ body {
     border-radius: 12px;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
     color: var(--hh-text-2);
     background: var(--hh-surface);
     transition: background-color var(--hh-dur-hover) var(--hh-ease-soft), color var(--hh-dur-hover) var(--hh-ease-soft);

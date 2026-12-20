@@ -309,14 +309,7 @@ export const App: React.FC = () => {
                 onTabChange={(tab) => {
                   setDashboardTab(tab);
                   const search = window.location.search || '';
-                  const nextPath =
-                    tab === 'admin'
-                      ? `/admin${search}`
-                      : tab === 'courses'
-                      ? `/courses${search}`
-                      : tab === 'forum'
-                      ? `/forum${search}`
-                      : `/hub${search}`;
+                  const nextPath = buildAppRoutePath('dashboard', tab, search);
                   if (window.location.pathname + window.location.search !== nextPath) {
                     window.history.replaceState(null, '', nextPath);
                   }

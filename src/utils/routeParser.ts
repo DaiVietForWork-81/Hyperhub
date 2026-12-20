@@ -18,12 +18,24 @@ export interface ParsedAppRoute {
   tab: DashboardTab;
 }
 
+/**
+ * Ẩn/tắt hoàn toàn Admin Hub trên bản deploy test Vercel (*.vercel.app hoặc VITE_DISABLE_ADMIN=true).
+ * Server Bot tự host Web/dist vẫn giữ đầy đủ Admin Hub.
+ */
+export function isAdminHubDisabled(): boolean {
+  try {
+    if ((import.meta as { env?: Record<string, string> }).env?.VITE_DISABLE_ADMIN === 'true') return true;
+  } catch {}
+  if (typeof window === 'undefined') return false;
+  return /\.vercel\.app$/i.test(window.location.hostname);
+}
+
 export function parseAppRoute(pathname: string = '/', hash: string = ''): ParsedAppRoute {
   const p = (pathname || '/').toLowerCase();
   const h = (hash || '').toLowerCase();
 
   if (p.startsWith('/admin') || h === '#admin') {
-    return { view: 'dashboard', tab: 'admin' };
+    return { view: 'dashboard', tab: isAdminHubDisabled() ? 'overview' : 'admin' };
   }
   if (p.startsWith('/vault') || p.startsWith('/khode') || h === '#vault') {
     return { view: 'dashboard', tab: 'vault' };
@@ -54,7 +66,7 @@ export function buildAppRoutePath(
 ): string {
   if (view === 'home') return '/';
   const s = search || '';
-  if (tab === 'admin') return `/admin${s}`;
+  if (tab === 'admin') return isAdminHubDisabled() ? `/hub${s}` : `/admin${s}`;
   if (tab === 'courses') return `/courses${s}`;
   if (tab === 'forum') return `/forum${s}`;
   return `/hub${s}`;

@@ -88,6 +88,7 @@ import {
   fetchAcademicLeaderboardTurso,
   recordExamAttemptTurso,
 } from '../utils/tursoClient';
+import { isAdminHubDisabled } from '../utils/routeParser';
 import { sound } from '../utils/audio';
 import { PixelButton, SpotSurface } from './hh/Controls';
 import { StudyProgressPanel } from './StudyProgressPanel';
@@ -718,19 +719,21 @@ const DashboardContent: React.FC<DashboardProps> = ({
     }
   }, [initialTab]);
 
+  const adminDisabled = isAdminHubDisabled();
+
   // Đồng bộ URL với tab Admin, Courses, Forum để có link trực tiếp /admin, /courses, /forum chia sẻ được
   useEffect(() => {
     try {
       const path = window.location.pathname.toLowerCase();
       const search = window.location.search || '';
-      if (activeTab === 'admin' && path !== '/admin') {
+      if (activeTab === 'admin' && !adminDisabled && path !== '/admin') {
         window.history.replaceState(null, '', `/admin${search}`);
       } else if (activeTab === 'courses' && path !== '/courses') {
         window.history.replaceState(null, '', `/courses${search}`);
       } else if (activeTab === 'forum' && path !== '/forum') {
         window.history.replaceState(null, '', `/forum${search}`);
       } else if (
-        activeTab !== 'admin' &&
+        (activeTab !== 'admin' || adminDisabled) &&
         activeTab !== 'courses' &&
         activeTab !== 'forum' &&
         (path === '/admin' || path === '/courses' || path === '/forum')
@@ -740,7 +743,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
     } catch {
       /* bỏ qua khi không có window */
     }
-  }, [activeTab]);
+  }, [activeTab, adminDisabled]);
 
   // Quyền Quản trị viên (Admin)
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
@@ -783,6 +786,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
   }, []);
 
   const checkAdminStatus = useCallback(async () => {
+    if (adminDisabled) {
+      setIsAdmin(false);
+      setAdminInfo(null);
+      setHasSystemUpdate(false);
+      return;
+    }
     let confirmed = false;
     const stored = getStoredDiscordUser();
     const token = getDiscordAccessToken();
@@ -835,7 +844,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
       setIsAdmin(false);
       setAdminInfo(null);
     }
-  }, [writeCachedAdmin]);
+  }, [adminDisabled, writeCachedAdmin]);
 
   useEffect(() => {
     checkAdminStatus();
@@ -2912,7 +2921,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             <MessageSquare className="w-3.5 h-3.5 text-[#FFB8E6]" />
             <span>Diễn đàn</span>
           </button>
-          {(isAdmin || readCachedAdmin()) && (
+          {( !adminDisabled && (isAdmin || readCachedAdmin())) && (
             <button
               onClick={() => handleTabChange('admin')}
               data-active={activeTab === 'admin'}
@@ -3136,7 +3145,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 <span className="ml-auto font-mono text-xs text-emerald-300/80 shrink-0">+XP</span>
               </button>
 
-              {(isAdmin || readCachedAdmin()) && (
+              {(!adminDisabled && (isAdmin || readCachedAdmin())) && (
                 <button
                   ref={(el) => {
                     sidebarItemRefs.current['admin'] = el;
@@ -3332,7 +3341,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
               <span className="text-white/25">/</span>
               <span className="text-[13px] font-extrabold text-white">
                 {activeTab === 'overview' && 'Tổng quan'}
-                {activeTab === 'courses' && 'Trung tâm Khóa học — Beta (Chưa hoàn thiện)'}
+                {activeTab === 'courses' && 'Khóa học (Beta)'}
                 {activeTab === 'forum' && 'Diễn đàn thảo luận 2 chiều (Góc thắc mắc · Facts · Hỏi đáp · Ôn thi)'}
                 {activeTab === 'vault' && (showBookmarksOnly ? 'Tủ sách cá nhân' : 'Kho đề thi')}
                 {activeTab === 'get_exam' && 'Máy bốc đề ngẫu nhiên'}
@@ -3421,7 +3430,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
         </div>
 
         {/* Admin Update Banner */}
-        {hasSystemUpdate && activeTab !== 'admin' && (
+        {!adminDisabled && hasSystemUpdate && activeTab !== 'admin' && (
           <div className="mb-6 p-4 rounded-xl bg-[#241a10] border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="text-[13px] px-2.5 py-1 rounded bg-amber-400 text-black font-bold">
@@ -3454,7 +3463,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 <div className="space-y-2 pb-4 border-b border-[#1d1a29]">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#291524] border border-[#422039] text-[13px] font-mono text-[#FFB8E6]">
                     <Lock className="w-3.5 h-3.5 text-[#FF4FCB]" />
-                    <span>Cổng Xác Thực Thành Viên Discord Orbit</span>
+                    <span>Xác thực thành viên Discord</span>
                   </div>
                   <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white tracking-tight leading-snug">
                     Đăng Nhập Tài Khoản Discord Để Vào Bàn Điều Khiển
@@ -4819,7 +4828,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
         )}
 
         {/* TAB 06: ADMIN */}
-        {activeTab === 'admin' && (
+        {!adminDisabled && activeTab === 'admin' && (
           <div key="tab-admin" className="space-y-6 hh-swap-panel">
             {isAdmin || readCachedAdmin() ? (
               <Suspense

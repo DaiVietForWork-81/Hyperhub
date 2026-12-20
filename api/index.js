@@ -1342,6 +1342,14 @@ export default async function handler(req, res) {
   const pathname = parsedUrl.pathname.replace(/\/+$/, "") || "/api/status";
   const searchParams = parsedUrl.searchParams;
 
+  // Tắt hoàn toàn Admin Hub trên bản test Vercel (Admin Hub chỉ chạy trên server Bot hợp nhất)
+  if (process.env.VERCEL === "1" && (pathname === "/api/admin" || pathname.startsWith("/api/admin/"))) {
+    return res.status(404).json({
+      error: "Admin Hub disabled on Vercel",
+      message: "Admin Hub đã được tắt trên Vercel; vui lòng dùng trên server Bot chính.",
+    });
+  }
+
   // Layer 2: Multi-Tier Rate Limiter & Brute-Force Lockout
   const rateCheck = checkApiRateLimit(req, pathname, req.method);
   if (!rateCheck.allowed) {
