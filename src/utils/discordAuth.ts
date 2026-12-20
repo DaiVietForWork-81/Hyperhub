@@ -90,10 +90,6 @@ export function getDiscordAuthHeaders(): Record<string, string> {
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  const stored = getStoredDiscordUser();
-  if (stored?.id) {
-    headers['X-Discord-User-Id'] = String(stored.id);
-  }
   return headers;
 }
 

@@ -440,16 +440,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const token = getDiscordAccessToken();
-    const storedUser = getStoredDiscordUser();
     const headers: Record<string, string> = {
       ...API_FETCH_HEADERS,
       'Content-Type': 'application/json',
     };
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
-    }
-    if (storedUser?.id) {
-      headers['X-Discord-User-Id'] = String(storedUser.id);
     }
     return headers;
   }, []);

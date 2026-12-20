@@ -135,7 +135,6 @@ export async function notifyBotViaWebhookHandshake(
       headers: {
         ...API_FETCH_HEADERS,
         "Content-Type": "application/json",
-        ...(opts.userId ? { "X-Discord-User-Id": opts.userId } : {}),
       },
       body: JSON.stringify({
         event,

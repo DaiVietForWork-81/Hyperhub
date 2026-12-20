@@ -4,6 +4,8 @@
  * Không cần ngrok hay Cloudflare Tunnel.
  */
 
+import { createHmac } from "node:crypto";
+
 const localEnvVars = {};
 try {
   const _fs = require("fs");
@@ -34,11 +36,11 @@ try {
 const TURSO_DATABASE_URL =
   process.env.TURSO_DATABASE_URL ||
   localEnvVars.TURSO_DATABASE_URL ||
-  "https://daiviet-daiviet.aws-ap-northeast-1.turso.io";
+  "";
 const TURSO_AUTH_TOKEN =
   process.env.TURSO_AUTH_TOKEN ||
   localEnvVars.TURSO_AUTH_TOKEN ||
-  "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTE3MzI5NDQsImlkIjoiMDFhMTJiOTktYTEwMS03OGFlLWI1ZTItNWRjODQ2ZjZjZjQ3Iiwia2lkIjoiRHBfR2JDeW01a1VKNk9NUkR4aFE5akxxdFlXR1ZTUF81ZzhZQ0xkSmVfWSIsInJpZCI6IjU0MjdjMWE1LWU3MWEtNGMzZi1iNWUxLTgwZjYwZTM3NDZjZCJ9.OuOzXvRrslun1bxyS5BZ9lDOSR97yhViOWRktdLBLrLG1a9Jmf_QlpSK1WwsLgQydNFO7IQhCJKZoyAP6o7fDA";
+  "";
 
 const BOT_OWNER_ID = "1529864608813416449";
 const DISCORD_GUILD_ID = "1532265330079174697";
@@ -72,7 +74,7 @@ const BOT_RPC_SECRET =
   localEnvVars.BOT_RPC_SECRET ||
   localEnvVars.X_BOT_SECRET ||
   localEnvVars.BOT_API_SECRET ||
-  "b9dbe80138e1dd847b95bee6df69ff4bd28fe1b695fab0a97bf2479a1b754998";
+  "";
 const DISCORD_FORUM_CHANNEL_ID = "1535557885721841744";
 const DISCORD_WEB_SYNC_WEBHOOK_ID = "direct_encrypted_bridge";
 const DISCORD_WEB_SYNC_WEBHOOK_URL = "";
@@ -473,17 +475,11 @@ function setHttpOnlySessionCookie(res, token, maxAgeSec = 604800) {
   );
 }
 
-function computeRpcHmacSignature(timestampSec, method, path, bodyStr) {
-  const secret = BOT_RPC_SECRET || TURSO_AUTH_TOKEN || "orbit-rpc-default-key";
-  try {
-    const crypto = require("crypto");
-    return crypto
-      .createHmac("sha256", secret)
-      .update(`${timestampSec}:${method}:${path}:${bodyStr}`)
-      .digest("hex");
-  } catch {
-    return "";
-  }
+function computeRpcHmacSignature(timestampSec, method, path, verifiedAdmin, bodyStr) {
+  if (!BOT_RPC_SECRET) return "";
+  return createHmac("sha256", BOT_RPC_SECRET)
+    .update(`${timestampSec}:${method}:${path}:${verifiedAdmin}:${bodyStr}`)
+    .digest("hex");
 }
 
 function sanitizeDiscordMentions(text) {
@@ -559,47 +555,8 @@ const FULL_ADMIN_PERMS = {
 };
 
 async function verifyAdminAccess(req) {
-  let userData = await verifyDiscordBearerToken(req);
-  let uid = String(userData?.id || "").trim();
-
-  if (!uid) {
-    const hdrUid = String(req.headers["x-discord-user-id"] || "").trim();
-    if (/^\d{15,22}$/.test(hdrUid)) {
-      if (hdrUid === BOT_OWNER_ID) {
-        uid = hdrUid;
-        userData = { id: hdrUid, username: "nam8152.chill", global_name: "Dai VIET", verified: true };
-      } else {
-        try {
-          const linkRes = await executeTurso(
-            "SELECT discord_id, username, global_name, verified FROM linked_accounts WHERE discord_id = ? LIMIT 1",
-            [hdrUid]
-          );
-          const lrow = linkRes.rows?.[0];
-          if (lrow && Number(lrow.verified || 0) === 1) {
-            uid = hdrUid;
-            userData = {
-              id: hdrUid,
-              username: lrow.username || hdrUid,
-              global_name: lrow.global_name || lrow.username || hdrUid,
-              verified: true,
-            };
-          } else {
-            const ga = await getKvValue("guild_access");
-            const adm = ga?.data?.admins?.[hdrUid];
-            if (adm) {
-              uid = hdrUid;
-              userData = {
-                id: hdrUid,
-                username: adm.username || hdrUid,
-                global_name: adm.display_name || adm.username || hdrUid,
-                verified: true,
-              };
-            }
-          }
-        } catch {}
-      }
-    }
-  }
+  const userData = await verifyDiscordBearerToken(req);
+  const uid = String(userData?.id || "").trim();
 
   if (!uid || !userData) return { ok: false, reason: "no_token" };
   if (userData.verified === false) return { ok: false, reason: "unverified" };
@@ -681,9 +638,18 @@ async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000)
       ? JSON.stringify(bodyObj)
       : "";
 
-  const signature = computeRpcHmacSignature(nowSec, method, path, bodyStr);
+  const normMethod = String(method || "POST").toUpperCase();
+  const verifiedAdmin = reqHeaders?.["X-Vercel-Verified-Admin"] === "1" ? "1" : "0";
+  const signature = computeRpcHmacSignature(nowSec, normMethod, path, verifiedAdmin, bodyStr);
+  if (!signature) {
+    return {
+      status: 503,
+      body: { error: "BOT_RPC_SECRET chưa được cấu hình trên máy chủ." },
+    };
+  }
   const signedHeaders = {
     ...(reqHeaders || {}),
+    "X-Vercel-Verified-Admin": verifiedAdmin,
     "X-Rpc-Timestamp": String(nowSec),
     "X-Rpc-Signature": signature,
   };
@@ -4038,18 +4004,13 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
       pathname === "/api/notify";
 
     const rpcHeaders = {};
-    if (req.headers.authorization) {
-      rpcHeaders.Authorization = req.headers.authorization;
-    }
-    if (req.headers["x-discord-user-id"]) {
-      rpcHeaders["X-Discord-User-Id"] = String(req.headers["x-discord-user-id"]);
-    }
     if (isAdminAction) {
       const check = await verifyAdminAccess(req);
       if (!check.ok) {
         return res.status(403).json({ error: "Forbidden", message: "Yêu cầu quyền Quản trị viên" });
       }
       rpcHeaders["X-Vercel-Verified-Admin"] = "1";
+      rpcHeaders["X-Verified-Admin-Id"] = String(check.admin.user_id);
     }
 
     const rpcRes = await forwardRpcToBot(

@@ -794,7 +794,6 @@ const DashboardContent: React.FC<DashboardProps> = ({
         const apiBase = getApiBaseUrl();
         const headers: Record<string, string> = { ...API_FETCH_HEADERS };
         if (token) headers['Authorization'] = `Bearer ${token}`;
-        if (stored?.id) headers['X-Discord-User-Id'] = String(stored.id);
         const res = await fetch(`${apiBase}/api/admin/check`, {
           headers,
           signal: AbortSignal.timeout(12000),
