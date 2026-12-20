@@ -1484,7 +1484,7 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
               }
               fileInputRef.current?.click();
             }}
-            className={`relative border-2 border-dashed rounded-3xl p-8 sm:p-12 text-center transition-all duration-300 cursor-pointer ${
+            className={`relative border-2 border-dashed rounded-3xl p-6 sm:p-12 text-center transition-all duration-300 cursor-pointer ${
               isDragging
                 ? 'ux-drop-active border-purple-400 bg-purple-500/15 scale-[1.02]'
                 : 'border-white/10 hover:border-purple-500/40 bg-slate-950/60 hover:scale-[1.004]'
@@ -1913,7 +1913,7 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
                             <button
                               type="button"
                               onClick={() => removeFileFromQueue(item.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
+                              className="p-2.5 sm:p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
                               title="Bỏ tệp này"
                             >
                               <X className="w-4 h-4" />

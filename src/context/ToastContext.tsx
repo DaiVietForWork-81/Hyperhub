@@ -72,7 +72,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       <aside
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-4 inset-x-4 sm:bottom-5 sm:left-auto sm:right-5 sm:w-full z-[9999] flex flex-col gap-2.5 sm:max-w-sm pointer-events-none"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 sm:bottom-5 sm:left-auto sm:right-5 sm:w-full z-[9999] flex flex-col gap-2.5 sm:max-w-sm pointer-events-none"
       >
         {toasts.map((toast) => {
           const isSuccess = toast.type === 'success';

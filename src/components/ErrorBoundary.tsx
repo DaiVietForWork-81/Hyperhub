@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-[#08060E] text-[#F8F5FF] selection:bg-[#FF3CA6] selection:text-white">
+        <div className="min-h-dvh w-full flex items-center justify-center p-4 sm:p-6 bg-[#08060E] text-[#F8F5FF] selection:bg-[#FF3CA6] selection:text-white">
           <div className="w-full max-w-lg p-6 sm:p-8 rounded-3xl bg-[#100B1A]/95 border border-[#FF3CA6]/35 shadow-2xl shadow-black/80 backdrop-blur-2xl text-center space-y-6 animate-in fade-in zoom-in-95 duration-300">
             {/* Holographic Icon */}
             <div className="w-16 h-16 mx-auto rounded-3xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 shadow-lg shadow-rose-950/30">

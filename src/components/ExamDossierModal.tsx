@@ -575,7 +575,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPdfZoom((z) => Math.max(60, z - 20))}
-                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+                className="p-2.5 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                 title="Thu nhỏ PDF"
                 aria-label="Thu nhỏ PDF"
               >
@@ -585,7 +585,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPdfZoom((z) => Math.min(200, z + 20))}
-                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+                className="p-2.5 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                 title="Phóng to PDF"
                 aria-label="Phóng to PDF"
               >
@@ -627,7 +627,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
           <button
             type="button"
             onClick={() => setIsFullscreen((f) => !f)}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+            className="p-2.5 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
             title={isFullscreen ? 'Thu gọn khung đọc' : 'Mở rộng toàn màn hình'}
             aria-label={isFullscreen ? 'Thu gọn khung đọc' : 'Mở rộng toàn màn hình'}
           >
@@ -903,7 +903,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="dossier-title"
-      className="fixed inset-0 z-[9990] flex items-center justify-center p-2 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9990] flex items-center justify-center p-2 sm:p-5 bg-black/85 backdrop-blur-md max-md:backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
@@ -1114,7 +1114,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                         setExamSecondsLeft(m * 60);
                         setExamTimerRunning(false);
                       }}
-                      className={`px-2 py-1 rounded-lg text-xs font-mono font-bold cursor-pointer ${
+                      className={`px-3 py-1.5 sm:px-2 sm:py-1 rounded-lg text-xs font-mono font-bold cursor-pointer ${
                         examDurationMin === m
                           ? 'bg-purple-600 text-white'
                           : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1137,7 +1137,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                       setExamTimerRunning(false);
                       setExamSecondsLeft(examDurationMin * 60);
                     }}
-                    className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+                    className="p-2.5 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                     title="Đặt lại đồng hồ"
                     aria-label="Đặt lại đồng hồ"
                   >
@@ -1193,14 +1193,14 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setPart1Count((c) => Math.max(4, c - 4))}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] font-mono text-slate-300 cursor-pointer"
+                      className="px-3 py-1.5 sm:px-2 sm:py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] font-mono text-slate-300 cursor-pointer"
                     >
                       -4 câu
                     </button>
                     <button
                       type="button"
                       onClick={() => setPart1Count((c) => Math.min(50, c + 4))}
-                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] font-mono text-slate-300 cursor-pointer"
+                      className="px-3 py-1.5 sm:px-2 sm:py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] font-mono text-slate-300 cursor-pointer"
                     >
                       +4 câu
                     </button>

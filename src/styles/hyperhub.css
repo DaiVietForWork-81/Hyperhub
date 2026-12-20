@@ -125,6 +125,7 @@ body {
   .hh-header {
     position: fixed;
     inset: 0 0 auto 0;
+    padding-top: env(safe-area-inset-top);
     z-index: 50;
     transition: background-color 280ms var(--hh-ease-soft), backdrop-filter 280ms var(--hh-ease-soft);
   }
@@ -309,7 +310,7 @@ body {
 
   .hh-drawer {
     position: fixed;
-    inset: 68px 0 0 0;
+    inset: calc(68px + env(safe-area-inset-top)) 0 0 0;
     z-index: 49;
     visibility: hidden;
     transition: visibility 0s linear 320ms;
@@ -325,7 +326,7 @@ body {
   .hh-drawer[data-open='true'] .hh-drawer-scrim { opacity: 1; }
   .hh-drawer-panel {
     position: relative;
-    max-height: calc(100dvh - 68px);
+    max-height: calc(100dvh - 68px - env(safe-area-inset-top));
     overflow-y: auto;
     padding: 12px 20px 24px;
     background: var(--hh-ink-2);
@@ -396,6 +397,10 @@ body {
     .hh-link-btn,
     .hh-user-chip { height: 44px; }
     .hh-header-inner { padding: 0 16px; }
+    .hh-header[data-scrolled='true'] {
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
   }
 
   /* Tránh chờ 300ms sau mỗi lần bấm trên màn hình cảm ứng */
@@ -892,7 +897,7 @@ body {
     max-width: 1240px;
     margin: 0 auto;
     padding: 0 20px;
-    scroll-margin-top: 88px;
+    scroll-margin-top: calc(88px + env(safe-area-inset-top));
   }
   .hh-chapter-opener {
     width: 100%;
@@ -981,7 +986,7 @@ body {
   /* ========================================================================
      SECTIONS & SURFACES (Tone-stepped without 1px box outlines)
      ======================================================================== */
-  .hh-section { position: relative; padding: clamp(28px, 4vw, 48px) 0; scroll-margin-top: 88px; }
+  .hh-section { position: relative; padding: clamp(28px, 4vw, 48px) 0; scroll-margin-top: calc(88px + env(safe-area-inset-top)); }
   .hh-section-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1560,6 +1565,7 @@ body {
   .hh-hub-mobile-bar {
     background-color: rgba(12, 9, 20, 0.96);
     border-bottom: 1px solid #221a35;
+    padding-top: env(safe-area-inset-top);
   }
 
   /* Animate UI Moving Indicator cho thanh Sidebar bên trái */
@@ -2045,6 +2051,18 @@ body {
     padding: 16px 24px;
     border-top: 1px solid var(--hh-line);
     background: var(--hh-ink);
+  }
+
+  /* ĐIỆN THOẠI: chip/link >= 44px & giảm blur cho máy yếu */
+  @media (max-width: 639px) {
+    .hh-toggle-chip,
+    .hh-cd-mode-btn,
+    .hh-cd-cohort-btn { min-height: 44px; }
+    .hh-link { padding: 13px 0; }
+    .hh-modal-backdrop {
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
   }
 }
 

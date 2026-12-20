@@ -2401,7 +2401,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     type="button"
                                     onClick={() => handleQuickPatchRole(role.id, { hoist: !role.hoist })}
                                     title="Bật/tắt hiển thị tách nhóm trên thanh bên phải Discord (Hoist)"
-                                    className={`px-2 py-1 rounded-md text-[10px] font-semibold ring-1 transition cursor-pointer ${
+                                    className={`px-3 py-1.5 rounded-md text-[11px] font-semibold ring-1 transition cursor-pointer ${
                                       role.hoist
                                         ? 'bg-[#13261C] text-[#3FC07A] ring-[#23422D]'
                                         : 'bg-[#0B0911] text-[#949494] ring-[#262235] hover:text-white'
@@ -2413,7 +2413,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     type="button"
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'up' })}
                                     title="Đẩy Role lên cao hơn 1 bậc"
-                                    className="p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
                                   >
                                     <ChevronUp className="w-3.5 h-3.5" />
                                   </button>
@@ -2421,7 +2421,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     type="button"
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'down' })}
                                     title="Hạ Role xuống thấp hơn 1 bậc"
-                                    className="p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
                                   >
                                     <ChevronDown className="w-3.5 h-3.5" />
                                   </button>
@@ -2448,7 +2448,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteRole(role)}
-                                  className="p-1.5 rounded-md bg-[#2C1620] hover:bg-[#3D1D2B] text-[#FDA4AF] ring-1 ring-[#4C2233] transition cursor-pointer"
+                                  className="p-2.5 sm:p-1.5 rounded-md bg-[#2C1620] hover:bg-[#3D1D2B] text-[#FDA4AF] ring-1 ring-[#4C2233] transition cursor-pointer"
                                   title="Xóa Role"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
