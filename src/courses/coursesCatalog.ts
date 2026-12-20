@@ -89,19 +89,25 @@ function sanitizeCatalogPayload(data: unknown): CoursesCatalogPayload | null {
           p.courseIds.every((cid) => typeof cid === 'string'),
       )
     : undefined;
-  const courses = raw.courses.map((c) => ({
-    ...c,
-    chapters: Array.isArray(c.chapters)
-      ? c.chapters.map((ch) => ({
-          ...ch,
-          lessons: Array.isArray(ch.lessons)
-            ? ch.lessons.map((ls) =>
-                ls.type === 'quiz' && !isValidQuizLesson(ls) ? { ...ls, quiz: undefined } : ls,
-              )
-            : [],
-        }))
-      : [],
-  }));
+  const courses = raw.courses
+    .filter((c): c is CourseItem => Boolean(c) && typeof c === 'object' && typeof c.id === 'string')
+    .map((c) => ({
+      ...c,
+      chapters: Array.isArray(c.chapters)
+        ? c.chapters
+            .filter((ch) => Boolean(ch) && typeof ch === 'object' && typeof ch.id === 'string')
+            .map((ch) => ({
+              ...ch,
+              lessons: Array.isArray(ch.lessons)
+                ? ch.lessons
+                    .filter((ls) => Boolean(ls) && typeof ls === 'object' && typeof ls.id === 'string')
+                    .map((ls) =>
+                      ls.type === 'quiz' && !isValidQuizLesson(ls) ? { ...ls, quiz: undefined } : ls,
+                    )
+                : [],
+            }))
+        : [],
+    }));
   return {
     version: typeof raw.version === 'string' ? raw.version : '1.0.0',
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
@@ -519,8 +525,8 @@ export function getInitialCoursesCatalog(): CoursesCatalogPayload {
   try {
     const raw = window.localStorage.getItem(STORAGE_CACHE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as CoursesCatalogPayload;
-      if (parsed && Array.isArray(parsed.courses) && Array.isArray(parsed.subjects)) {
+      const parsed = sanitizeCatalogPayload(JSON.parse(raw));
+      if (parsed) {
         return parsed;
       }
     }

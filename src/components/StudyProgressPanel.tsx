@@ -117,7 +117,7 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
     });
   }, []);
 
-  const graded = attempts.filter((a) => a.raw_max > 0);
+  const graded = attempts.filter((a) => a.raw_max > 0 && a.is_partial_key !== true);
   const avgScore =
     graded.length > 0
       ? (graded.reduce((s, a) => s + (a.score_10 || 0), 0) / graded.length).toFixed(1)
@@ -239,6 +239,9 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
                   >
                     {a.raw_max > 0 ? a.score_10.toFixed(2) : '—'}
                   </span>
+                  {a.is_partial_key === true && (
+                    <span className="shrink-0 text-[10px] text-[#B6A9D4]">tạm</span>
+                  )}
                   <span className="text-white/80 truncate flex-1 min-w-0">
                     {a.subject || (a.doc_id ? `Đề #${a.doc_id}` : 'Bài kiểm tra')}
                   </span>

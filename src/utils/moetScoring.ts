@@ -276,6 +276,7 @@ function getCardTimestamp(card: SrsMistakeCard): number {
 
 export function getSrsMistakeCards(): SrsMistakeCard[] {
   if (typeof window === 'undefined') return [];
+  migrateLegacySrsCards();
   try {
     const raw = window.localStorage.getItem(getSrsStorageKey());
     if (!raw) return [];
@@ -317,6 +318,29 @@ export function mergeSrsCards(
     return !r || getCardTimestamp(l) > getCardTimestamp(r);
   });
   return { merged, toPush };
+}
+
+export function migrateLegacySrsCards(): void {
+  if (typeof window === 'undefined') return;
+  const user = getStoredDiscordUser();
+  if (!user?.id || !user.accessToken) return;
+  const userKey = `${SRS_STORAGE_KEY}:${user.id}`;
+  const migratedKey = `orbit_srs_migrated_v1:${user.id}`;
+  try {
+    const storage = window.localStorage;
+    if (storage.getItem(migratedKey) === '1') return;
+    const legacyRaw = storage.getItem(SRS_STORAGE_KEY);
+    if (legacyRaw === null) return;
+    const legacy = JSON.parse(legacyRaw);
+    const current = JSON.parse(storage.getItem(userKey) ?? '[]');
+    if (!Array.isArray(legacy) || !Array.isArray(current)) return;
+    if (![...legacy, ...current].every((card) => typeof card?.id === 'string' && card.id)) return;
+    const { merged } = mergeSrsCards(legacy, current);
+    storage.setItem(userKey, JSON.stringify(merged));
+    storage.setItem(migratedKey, '1');
+  } catch {
+    // Retry on a later read if parsing or storage failed.
+  }
 }
 
 export function saveSrsMistakeCard(input: {

@@ -933,6 +933,24 @@ function parseQuestionsAndKeys(rawText) {
     }
   }
 
+  const shortKeyRegex = /^(?:(?:Câu|Cau|Bài|Bai)[ \t]+)?([1-6])[ \t]*[.:\-–)][ \t]*([+\-−]?\d+(?:[.,]\d+)?)$/i;
+  let inShortSection = false;
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    const part = /^(?:phần|phan)[ \t]+([IVXLCDM]+|\d+)\b/i.exec(line);
+    if (part) {
+      inShortSection = /^(?:III|3)$/i.test(part[1]);
+      continue;
+    }
+    if (/^(?:trả lời ngắn|tra loi ngan)(?=$|[\s:.(\-–])/i.test(line)) {
+      inShortSection = true;
+      continue;
+    }
+    if (!inShortSection) continue;
+    const key = shortKeyRegex.exec(line);
+    if (key) answerKeys[`short_${key[1]}`] = key[2].replace("−", "-");
+  }
+
   const qRegex = /(?:^|\n)\s*(?:Câu|Cau|Question|Bài|Bai)\s+(\d{1,3})\s*[.:)\-–]?\s*([\s\S]*?)(?=(?:\n\s*(?:Câu|Cau|Question|Bài|Bai)\s+\d{1,3}\s*[.:)\-–]?)|$)/gi;
   const questions = [];
   const seen = new Set();
@@ -2341,11 +2359,20 @@ export default async function handler(req, res) {
       const parsedLimit = Math.trunc(Number(searchParams.get("limit")));
       const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
       const rows = await executeTurso(
-        `SELECT id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, created_at
+        `SELECT id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, created_at, details_json
          FROM exam_attempts WHERE discord_id = ? ORDER BY id DESC LIMIT ?`,
         [discordId, limit]
       );
-      return res.status(200).json({ success: true, attempts: rows.rows || [] });
+      const attempts = (rows.rows || []).map(({ details_json, ...attempt }) => {
+        let is_partial_key = false;
+        try {
+          is_partial_key = JSON.parse(details_json || "null")?.is_partial_key === true;
+        } catch {
+          // ignore malformed older details
+        }
+        return { ...attempt, is_partial_key };
+      });
+      return res.status(200).json({ success: true, attempts });
     }
 
     if (pathname === "/api/courses/progress" && (req.method === "POST" || req.method === "GET")) {

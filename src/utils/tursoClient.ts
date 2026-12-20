@@ -504,6 +504,24 @@ export function parseQuestionsFromRawTextClient(rawText: string): {
     }
   }
 
+  const shortKeyRegex = /^(?:(?:Câu|Cau|Bài|Bai)[ \t]+)?([1-6])[ \t]*[.:\-–)][ \t]*([+\-−]?\d+(?:[.,]\d+)?)$/i;
+  let inShortSection = false;
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.trim();
+    const part = /^(?:phần|phan)[ \t]+([IVXLCDM]+|\d+)\b/i.exec(line);
+    if (part) {
+      inShortSection = /^(?:III|3)$/i.test(part[1]);
+      continue;
+    }
+    if (/^(?:trả lời ngắn|tra loi ngan)(?=$|[\s:.(\-–])/i.test(line)) {
+      inShortSection = true;
+      continue;
+    }
+    if (!inShortSection) continue;
+    const key = shortKeyRegex.exec(line);
+    if (key) answer_keys[`short_${key[1]}`] = key[2].replace('−', '-');
+  }
+
   const lines = text.split('\n');
   const questions: ParsedExamQuestion[] = [];
   const seen = new Set<string>();
@@ -706,6 +724,7 @@ export interface ExamAttemptRow {
   correct_count: number;
   duration_minutes: number;
   created_at: string;
+  is_partial_key?: boolean;
 }
 
 /** GET /api/study/exam_attempts — lịch sử làm bài của chính user */

@@ -668,23 +668,16 @@ const HubThptCountdownStrip: React.FC<{ examYear: number; targetIso: string }> =
     ];
 
     return (
-      <div className="flex items-center gap-1.5 self-start sm:self-center">
-        <span className="text-[13px] font-semibold text-white/55 mr-1 hidden sm:inline">
-          Kỳ thi THPT {examYear}:
-        </span>
-        {cells.map((cell, i) => (
-          <div
-            key={cell.unit}
-            className={`px-2.5 py-1 rounded-lg border text-center tabular-nums ${
-              i === 3
-                ? 'bg-[#291524] border-[#422039] text-[#FFB8E6]'
-                : 'bg-[#15131f] border-[#221e30] text-white'
-            }`}
-          >
-            <div className="font-mono font-black text-[13px] sm:text-sm leading-none">{cell.val}</div>
-            <div className="text-xs font-mono text-white/55 mt-0.5">{cell.unit}</div>
-          </div>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[#32244d] py-3">
+        <span className="text-sm font-medium text-[#CBC2DB]">Còn lại đến kỳ thi THPT {examYear}</span>
+        <div className="flex items-center gap-3 tabular-nums">
+          {cells.map((cell, i) => (
+            <div key={cell.unit} className="text-center">
+              <div className={i === 0 ? 'text-2xl font-bold text-[#C4A6FF]' : 'text-2xl font-semibold text-white'}>{cell.val}</div>
+              <div className="text-xs text-[#CBC2DB]">{cell.unit}</div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -1914,28 +1907,16 @@ const DashboardContent: React.FC<DashboardProps> = ({
       activeAdvancedFilterCount > 0;
 
     return (
-      <SpotSurface className="hh-hub-surface p-5 sm:p-6 space-y-5">
-        {/* HÀNG 1: TIÊU ĐỀ CONSOLE + CHUYỂN CẤP HỌC + ĐẾM KẾT QUẢ */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#1d1a29]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#161618] border border-[#242429] text-[#FFB8E6] flex items-center justify-center shrink-0">
-              <Filter className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] font-semibold text-[#FF4FCB]">Bàn lọc chuyên sâu</span>
-                <span className="text-[13px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold">
-                  {displayedDocuments.length} / {documentsList.length || stats.total_real} đề
-                </span>
-              </div>
-              <h3 className="font-extrabold text-base sm:text-lg text-white tracking-tight">
-                Bộ Lọc Chiến Thuật & Định Vị Đề Thi
-              </h3>
-            </div>
-          </div>
-
+      <>
+        <div className={showRollButton
+          ? 'flex flex-wrap items-center justify-between gap-2'
+          : 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#32244d] bg-[#0D0A14]/95 p-2 backdrop-blur-md lg:sticky lg:top-2 lg:z-20'}>
+          <h2 className="flex items-center gap-2 px-2 text-sm font-semibold text-white">
+            <Filter className="size-4 text-[#C4A6FF]" /> Bộ lọc
+            <span className="text-xs font-normal tabular-nums text-[#CBC2DB]">{displayedDocuments.length} / {documentsList.length || stats.total_real} đề</span>
+          </h2>
           {/* Segmented Switcher: Bậc Giáo Dục (Chung / Cấp 2 / Cấp 3) */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#0B0911] border border-[#1d1a29]">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#14101F] p-1">
             {EDUCATION_LEVEL_OPTIONS.map((opt) => {
               const isSelected = selectedEducationLevel === opt.id;
               return (
@@ -1943,9 +1924,10 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleEducationLevelChange(opt.id)}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-extrabold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  aria-pressed={isSelected}
+                  className={`px-2 min-h-10 rounded-lg text-[13px] font-extrabold transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#d61f79] text-white'
+                      ? 'bg-[#7C3AED] text-white'
                       : 'text-white/65 hover:text-white hover:bg-[#171522]'
                   }`}
                 >
@@ -1958,6 +1940,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             })}
           </div>
         </div>
+        <SpotSurface className="hh-hub-surface space-y-3 bg-[#14101F] p-3 sm:p-4">
 
         {examError && (
           <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-[13px] sm:text-sm flex items-center justify-between gap-3">
@@ -1975,10 +1958,10 @@ const DashboardContent: React.FC<DashboardProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleFilterSubmit} className="space-y-4">
+        <form onSubmit={handleFilterSubmit} className="space-y-3">
           {/* HÀNG 2: THANH TÌM KIẾM ĐA TỪ KHÓA + SẮP XẾP + NÚT MỞ LỌC CHUYÊN SÂU */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            <div className="lg:col-span-7 relative">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_13rem_auto]">
+            <div className="relative sm:col-span-2 xl:col-span-1">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C4A6FF]" />
               <input
                 type="text"
@@ -1987,7 +1970,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   setDescriptionKeyword(e.target.value);
                   fetchDocuments(selectedGrade, selectedExamType, selectedSubject, e.target.value);
                 }}
-                placeholder="Tìm theo tên đề, chuyên đề (hàm số, quy hoạch động, wordform, HSG Tỉnh...)"
+                aria-label="Tìm đề thi" placeholder="Tìm tên đề, chuyên đề…"
                 className="w-full h-11 pl-10 pr-9 rounded-xl bg-[#0D0A14] border border-[#1d1a29] focus:border-[#FF4FCB] text-white text-[13px] sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
               />
               {descriptionKeyword && (
@@ -2005,7 +1988,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
               )}
             </div>
 
-            <div className="lg:col-span-3 flex items-center gap-2">
+            <div className="flex min-w-0 items-center">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
@@ -2019,12 +2002,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
               </select>
             </div>
 
-            <div className="lg:col-span-2 flex items-center gap-2">
+            <div className="flex items-center">
               <button
                 type="button"
                 onClick={() => setShowAdvancedDrawer((prev) => !prev)}
                 aria-expanded={showAdvancedDrawer || activeAdvancedFilterCount > 0}
-                className={`w-full h-11 px-3.5 rounded-xl border text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                className={`w-full h-11 px-3 whitespace-nowrap rounded-xl border text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                   showAdvancedDrawer || activeAdvancedFilterCount > 0
                     ? 'bg-[#291524] border-[#422039] text-[#FFB8E6]'
                     : 'bg-[#0D0A14] border-[#1d1a29] text-white/75 hover:text-white hover:border-[#2a253b]'
@@ -2328,13 +2311,14 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 text-[13px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Đặt lại toàn bộ lọc</span>
+                  <span>Đặt lại bộ lọc</span>
                 </button>
               )}
             </div>
           )}
         </form>
-      </SpotSurface>
+        </SpotSurface>
+      </>
     );
   };
 
@@ -2384,14 +2368,14 @@ const DashboardContent: React.FC<DashboardProps> = ({
         <SpotSurface
           as="article"
           style={{ '--stagger-idx': idx } as React.CSSProperties}
-          className={`hh-card-pop hh-hub-surface hh-hub-surface--interactive h-full p-5 sm:p-6 flex flex-col justify-between gap-4 group ${
+          className={`hh-card-pop hh-hub-surface hh-hub-surface--interactive @container h-full min-w-0 bg-[#14101F] p-4 flex flex-col justify-between gap-4 group ${
             doc.is_duplicate_copy ? 'border-amber-500/40' : ''
           }`}
         >
           {/* Top Metadata Strip */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-xs">
                 <span className="text-[13px] font-black px-2.5 py-1 rounded-lg bg-[#201833] text-[#E2D4FF] border border-[#32244d]">
                   {doc.subject}
                 </span>
@@ -2424,12 +2408,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
               onClick={() => openExamModal(doc, 'pdf_reader')}
               className="cursor-pointer space-y-2"
             >
-              <h4 className="font-extrabold text-base sm:text-lg text-white group-hover:text-[#FFB8E6] transition-colors line-clamp-2 leading-snug">
+              <h4 className="line-clamp-2 text-base font-semibold leading-snug text-white transition-colors group-hover:text-[#C4A6FF] [overflow-wrap:anywhere]">
                 {doc.title || doc.file_name}
               </h4>
 
               {/* Mô tả đề thi ngắn gọn (VD: Lớp 9 Chuyên Tin — ...) */}
-              <div className="px-2.5 py-1.5 rounded-lg bg-[#14111f] border border-[#241d38] text-[12px] text-white/75 leading-relaxed line-clamp-2">
+              <div className="line-clamp-2 text-[13px] leading-5 text-[#CBC2DB]">
                 <span className="font-extrabold text-[#FFB8E6]">{descInfo.shortLabel}</span>
                 <span className="text-white/45 mx-1.5">—</span>
                 <span>{descInfo.bodyDescription}</span>
@@ -2505,7 +2489,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
           {/* Action Footer */}
           <div className="space-y-3 pt-3 border-t border-[#1d1a29]">
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-6 gap-1.5 [&>*]:min-h-11 [&>*]:justify-center [&>a]:flex [&>a]:items-center @[22rem]:grid-cols-[2.75rem_1fr_1fr_2.75rem_2.75rem]">
               <button
                 type="button"
                 onClick={() => {
@@ -2519,7 +2503,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   }
                 }}
                 aria-label={isBookmarked ? 'Bỏ lưu khỏi tủ sách' : 'Lưu vào tủ sách'}
-                className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                className={`col-span-2 row-start-2 @[22rem]:col-auto @[22rem]:row-auto p-2 rounded-lg border transition-colors cursor-pointer ${
                   isBookmarked
                     ? 'bg-[#1a1814] text-amber-400 border-amber-500/40'
                     : 'bg-[#161618] text-white/50 border-[#242429] hover:text-amber-300 hover:border-amber-500/30'
@@ -2532,31 +2516,31 @@ const DashboardContent: React.FC<DashboardProps> = ({
               <button
                 type="button"
                 onClick={() => openExamModal(doc, 'pdf_reader')}
-                className="flex-1 py-2 px-3 rounded-lg bg-[#d61f79] hover:bg-[#e11d84] text-white font-extrabold text-[13px] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                className="col-span-3 @[22rem]:col-auto flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold transition-colors border border-[#493B60] bg-[#0D0A14] text-[#E2D4FF] hover:bg-[#221a35]"
                 title="Đọc đề PDF trực tiếp trên Web"
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                <span>Đọc PDF</span>
+                <span>Đọc đề</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => openExamModal(doc, 'practice_room')}
-                className="flex-1 py-2 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-[13px] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                className="col-span-3 @[22rem]:col-auto flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold transition-colors bg-[#d61f79] text-white hover:bg-[#BD176B]"
                 title="Mở phòng thi thực chiến (Đếm giờ + Phiếu tô đáp án 2025)"
               >
                 <PenTool className="w-3.5 h-3.5 shrink-0" />
-                <span>Làm Đề</span>
+                <span>Làm bài</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => openExamModal(doc, 'overview')}
-                className="px-2.5 py-2 rounded-lg bg-[#161618] hover:bg-[#1e1e22] border border-[#242429] text-white/80 hover:text-white font-bold text-[13px] transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                className="col-span-2 row-start-2 @[22rem]:col-auto flex items-center gap-1 rounded-lg border border-[#32244d] bg-[#0D0A14] text-xs text-white hover:bg-[#221a35] @[22rem]:row-auto"
                 title="Xem chi tiết đề thi"
               >
                 <Eye className="w-3.5 h-3.5 text-[#C4A6FF]" />
-                <span className="hidden sm:inline">Hồ Sơ</span>
+                <span className="@[22rem]:sr-only">Hồ Sơ</span>
               </button>
 
               <a
@@ -2570,7 +2554,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                     openExamModal(doc, 'pdf_reader');
                   }
                 }}
-                className="p-2 rounded-lg bg-[#161618] hover:bg-[#1e1e22] border border-[#242429] text-[#E2D4FF] transition-colors cursor-pointer"
+                className="col-span-2 row-start-2 @[22rem]:col-auto @[22rem]:row-auto p-2 rounded-lg bg-[#161618] hover:bg-[#1e1e22] border border-[#242429] text-[#E2D4FF] transition-colors cursor-pointer"
                 title="Tải tệp gốc về máy"
               >
                 <Download className="w-4 h-4" />
@@ -2597,10 +2581,10 @@ const DashboardContent: React.FC<DashboardProps> = ({
       <div
         key={`row-${doc.id}`}
         style={{ '--stagger-idx': idx } as React.CSSProperties}
-        className="hh-card-pop hh-dossier-row px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 group"
+        className="hh-card-pop hh-dossier-row group flex min-w-0 flex-wrap items-center gap-3 bg-[#14101F] p-3"
       >
-        <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex min-w-0 flex-[1_1_17rem] flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 [&>span]:text-xs">
             <span className="text-[13px] font-extrabold px-2 py-0.5 rounded bg-[#201833] text-[#E2D4FF] border border-[#32244d]">
               {doc.subject}
             </span>
@@ -2619,7 +2603,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             className="text-left min-w-0 flex-1 cursor-pointer"
             title={descInfo.fullDescription}
           >
-            <div className="font-bold text-[13px] sm:text-sm text-white group-hover:text-[#FFB8E6] transition-colors truncate">
+            <div className="line-clamp-2 text-sm font-semibold text-white group-hover:text-[#C4A6FF] [overflow-wrap:anywhere]">
               {doc.title || doc.file_name}
             </div>
             <div className="text-[11px] text-white/60 truncate mt-0.5 flex items-center gap-1.5">
@@ -2630,7 +2614,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+        <div className="flex max-w-full flex-wrap items-center justify-between gap-2 sm:ml-auto">
           {/* HUY HIỆU TÁC GIẢ (DISCORD USER + AVATAR) TRÊN DÒNG ĐỀ THI */}
           <div
             className="hh-author-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-100 shrink-0"
@@ -2653,23 +2637,23 @@ const DashboardContent: React.FC<DashboardProps> = ({
             <span>{formatFileSize(doc.file_size_bytes)}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto [&>a]:grid [&>a]:place-items-center">
             <button
               type="button"
               onClick={() => openExamModal(doc, 'pdf_reader')}
-              className="px-2.5 py-1 rounded-lg bg-[#291524] hover:bg-[#d61f79] border border-[#422039] text-[#FFB8E6] hover:text-white text-[13px] font-extrabold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-none flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold transition-colors border border-[#493B60] bg-[#0D0A14] text-[#E2D4FF] hover:bg-[#221a35]"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Đọc PDF</span>
+              <span>Đọc đề</span>
             </button>
 
             <button
               type="button"
               onClick={() => openExamModal(doc, 'practice_room')}
-              className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 text-[13px] font-extrabold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-none flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold transition-colors bg-[#d61f79] text-white hover:bg-[#BD176B]"
             >
               <PenTool className="w-3.5 h-3.5" />
-              <span>Làm Bài</span>
+              <span>Làm bài</span>
             </button>
 
             {resolvedDownloadUrl && (
@@ -2678,7 +2662,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={botStatus.online ? doc.file_name || 'de_thi.pdf' : undefined}
-                className="p-1.5 rounded-lg bg-[#161618] hover:bg-[#1e1e22] border border-[#242429] text-white/75 hover:text-white transition-colors"
+                className="size-11 rounded-lg bg-[#161618] hover:bg-[#1e1e22] border border-[#242429] text-white/75 hover:text-white transition-colors"
                 title="Tải tệp gốc"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -2691,12 +2675,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 toggleBookmarkExam(doc.id);
                 setBookmarkedIds(new Set(getBookmarkedExamIds()));
               }}
-              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+              className={`grid size-11 place-items-center rounded-lg border transition-colors cursor-pointer ${
                 isBookmarked
                   ? 'bg-[#1a1814] border-amber-500/40 text-amber-400'
                   : 'bg-[#161618] border-[#242429] text-white/45 hover:text-amber-300'
               }`}
-              title="Lưu vào Tủ Sách"
+              aria-pressed={isBookmarked} title={isBookmarked ? "Bỏ lưu" : "Lưu vào tủ sách"}
             >
               <Star className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-amber-400' : ''}`} />
             </button>
@@ -2821,7 +2805,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
       {/* MOBILE TOP COMMAND HEADER                                                 */}
       {/* ========================================================================= */}
       <div className="lg:hidden w-full sticky top-0 z-40 hh-hub-mobile-bar">
-        <div className="px-4 py-3 flex items-center justify-between gap-3 border-b border-[#1d1a29]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#221a35] px-3 py-2">
           <button
             type="button"
             onClick={onBackToHome}
@@ -2848,7 +2832,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             <button
               type="button"
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="p-2 rounded-lg bg-[#161618] border border-[#242429] text-white/80"
+              className="grid size-11 place-items-center rounded-lg border border-[#32244d] bg-[#14101F]"
               aria-label="Tìm kiếm nhanh"
             >
               <Search className="w-4 h-4 text-[#FFB8E6]" />
@@ -2856,7 +2840,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             <button
               type="button"
               onClick={onBackToHome}
-              className="px-3 py-1.5 rounded-lg text-[13px] font-bold text-white/85 bg-[#161420] border border-[#221e30] flex items-center gap-1.5 cursor-pointer"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] text-[#CBC2DB]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Trang chủ</span>
@@ -2865,30 +2849,14 @@ const DashboardContent: React.FC<DashboardProps> = ({
         </div>
 
         {/* Mobile Navigation Pills */}
-        <div className="px-4 py-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="flex snap-x gap-1.5 overflow-x-auto overscroll-x-contain px-3 py-2 [&>button]:shrink-0 [&>button]:snap-start [&>button]:min-h-11">
           <button
             onClick={() => handleTabChange('overview')}
             data-active={activeTab === 'overview'}
             className="hh-hub-chip whitespace-nowrap"
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Bàn Điều Khiển</span>
-          </button>
-          <button
-            onClick={() => handleTabChange('courses')}
-            data-active={activeTab === 'courses'}
-            className="hh-hub-chip whitespace-nowrap"
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-[#C4A6FF]" />
-            <span>Khóa Học (Beta)</span>
-          </button>
-          <button
-            onClick={() => handleTabChange('forum')}
-            data-active={activeTab === 'forum'}
-            className="hh-hub-chip whitespace-nowrap"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-[#FFB8E6]" />
-            <span>Diễn Đàn</span>
+            <span>Tổng quan</span>
           </button>
           <button
             onClick={() => {
@@ -2899,7 +2867,15 @@ const DashboardContent: React.FC<DashboardProps> = ({
             className="hh-hub-chip whitespace-nowrap tabular-nums"
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Kho Đề ({totalDocsCount})</span>
+            <span>Kho đề ({totalDocsCount})</span>
+          </button>
+          <button
+            onClick={() => handleTabChange('submit_doc')}
+            data-active={activeTab === 'submit_doc'}
+            className="hh-hub-chip whitespace-nowrap"
+          >
+            <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Nộp đề</span>
           </button>
           <button
             onClick={() => {
@@ -2910,7 +2886,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             className="hh-hub-chip whitespace-nowrap tabular-nums"
           >
             <Star className="w-3.5 h-3.5 text-amber-400" />
-            <span>Tủ Sách ({bookmarkedIds.size})</span>
+            <span>Tủ sách ({bookmarkedIds.size})</span>
           </button>
           <button
             onClick={() => handleTabChange('get_exam')}
@@ -2918,15 +2894,23 @@ const DashboardContent: React.FC<DashboardProps> = ({
             className="hh-hub-chip whitespace-nowrap"
           >
             <Dices className="w-3.5 h-3.5 text-[#FF4FCB]" />
-            <span>Máy Bốc Đề</span>
+            <span>Bốc đề</span>
           </button>
           <button
-            onClick={() => handleTabChange('submit_doc')}
-            data-active={activeTab === 'submit_doc'}
+            onClick={() => handleTabChange('courses')}
+            data-active={activeTab === 'courses'}
             className="hh-hub-chip whitespace-nowrap"
           >
-            <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Đóng Góp Đề</span>
+            <GraduationCap className="w-3.5 h-3.5 text-[#C4A6FF]" />
+            <span>Khóa học (Beta)</span>
+          </button>
+          <button
+            onClick={() => handleTabChange('forum')}
+            data-active={activeTab === 'forum'}
+            className="hh-hub-chip whitespace-nowrap"
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-[#FFB8E6]" />
+            <span>Diễn đàn</span>
           </button>
           {(isAdmin || readCachedAdmin()) && (
             <button
@@ -2935,7 +2919,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
               className="hh-hub-chip whitespace-nowrap"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-              <span>Quản Trị</span>
+              <span>Quản trị</span>
             </button>
           )}
         </div>
@@ -2971,7 +2955,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   <span>Orbit | Vietnam</span>
                 </div>
                 <div className="text-xs font-mono text-[#C4A6FF]/75 truncate">
-                  Bàn điều khiển v2.5
+                  Console Hub
                 </div>
               </div>
             </button>
@@ -2993,11 +2977,11 @@ const DashboardContent: React.FC<DashboardProps> = ({
               sound.playClick();
               setIsCommandPaletteOpen(true);
             }}
-            className="w-full px-2.5 py-1.5 rounded-xl bg-[#13111c] hover:bg-[#181622] border border-[#221a35] hover:border-[#422039] flex items-center justify-between gap-2 text-[13px] text-white/75 hover:text-white transition-colors cursor-pointer group"
+            className="flex w-full min-h-10 items-center justify-between gap-2 rounded-lg border border-[#32244d] bg-[#14101F] px-3 text-[13px] text-[#CBC2DB] hover:border-[#7C3AED] hover:text-white"
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="w-3.5 h-3.5 text-[#FF4FCB] shrink-0" />
-              <span className="truncate">Tìm nhanh đề thi &amp; lệnh...</span>
+              <span className="truncate">Tìm nhanh</span>
             </span>
             <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#181622] border border-[#242033] text-white/70 whitespace-nowrap shrink-0">
               Ctrl K
@@ -3008,7 +2992,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
           <div className="space-y-1">
             <div className="px-2 pb-0.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-white/55">
-                Trạm điều hành
+                Điều hướng
               </span>
               <span className="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
@@ -3018,7 +3002,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
             <nav
               ref={sidebarNavRef}
-              className="hh-sidebar-nav space-y-0.5"
+              className="hh-sidebar-nav space-y-1 [&>button]:min-h-10 [&>button]:gap-3 [&>button]:focus-visible:outline-2 [&>button]:focus-visible:outline-[#C4A6FF]"
               aria-label="Điều hướng Hub"
               onPointerLeave={() => moveSidebarIndicator(activeSidebarKey)}
             >
@@ -3037,8 +3021,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <LayoutDashboard className="w-4 h-4 shrink-0 text-[#C4A6FF]" />
-                <span className="truncate">Bàn Điều Khiển</span>
-                <span className="ml-auto font-mono text-xs text-white/45 shrink-0">01</span>
+                <span className="truncate">Tổng quan</span>
               </button>
 
               <button
@@ -3054,7 +3037,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <GraduationCap className="w-4 h-4 shrink-0 text-[#FFB8E6]" />
-                <span className="truncate">Khóa Học (Chưa hoàn thiện)</span>
+                <span className="truncate">Khóa học</span>
                 <span className="ml-auto font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
                   Beta
                 </span>
@@ -3073,10 +3056,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <MessageSquare className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span className="truncate">Diễn Đàn Orbit</span>
-                <span className="ml-auto font-mono text-xs px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-                  4 Mục
-                </span>
+                <span className="truncate">Diễn đàn</span>
               </button>
 
               <button
@@ -3095,7 +3075,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <BookOpen className="w-4 h-4 shrink-0 text-[#FF4FCB]" />
-                <span className="truncate">Kho Đề Thi</span>
+                <span className="truncate">Kho đề</span>
                 <span className="ml-auto font-mono tabular-nums text-xs px-2 py-0.5 rounded-md bg-[#291524] text-[#FFB8E6] border border-[#422039] shrink-0">
                   {totalDocsCount}
                 </span>
@@ -3117,7 +3097,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <Star className="w-4 h-4 shrink-0 text-amber-400" />
-                <span className="truncate">Tủ Sách Cá Nhân</span>
+                <span className="truncate">Tủ sách</span>
                 <span className="ml-auto font-mono tabular-nums text-xs px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
                   {bookmarkedIds.size}
                 </span>
@@ -3136,8 +3116,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <Dices className="w-4 h-4 shrink-0 text-[#38BDF8]" />
-                <span className="truncate">Máy Bốc Đề</span>
-                <span className="ml-auto font-mono text-xs text-[#38BDF8]/80 shrink-0">RNG</span>
+                <span className="truncate">Bốc đề</span>
               </button>
 
               <button
@@ -3153,7 +3132,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 className="hh-hub-nav-item"
               >
                 <UploadCloud className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span className="truncate">Đóng Góp Đề Thi</span>
+                <span className="truncate">Nộp đề</span>
                 <span className="ml-auto font-mono text-xs text-emerald-300/80 shrink-0">+XP</span>
               </button>
 
@@ -3171,7 +3150,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   className="hh-hub-nav-item"
                 >
                   <ShieldCheck className="w-4 h-4 shrink-0 text-amber-400" />
-                  <span className="truncate">Quản Trị Hệ Thống</span>
+                  <span className="truncate">Quản trị</span>
                   {hasSystemUpdate ? (
                     <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-amber-400 text-black font-bold shrink-0">
                       Mới
@@ -3352,12 +3331,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
               </button>
               <span className="text-white/25">/</span>
               <span className="text-[13px] font-extrabold text-white">
-                {activeTab === 'overview' && 'Bàn điều khiển trung tâm'}
+                {activeTab === 'overview' && 'Tổng quan'}
                 {activeTab === 'courses' && 'Trung tâm Khóa học — Beta (Chưa hoàn thiện)'}
                 {activeTab === 'forum' && 'Diễn đàn thảo luận 2 chiều (Góc thắc mắc · Facts · Hỏi đáp · Ôn thi)'}
                 {activeTab === 'vault' && (showBookmarksOnly ? 'Tủ sách cá nhân' : 'Kho đề thi')}
                 {activeTab === 'get_exam' && 'Máy bốc đề ngẫu nhiên'}
-                {activeTab === 'submit_doc' && 'Đóng góp đề thi'}
+                {activeTab === 'submit_doc' && 'Nộp đề'}
                 {activeTab === 'admin' && 'Quản trị hệ thống'}
               </span>
             </div>
@@ -3642,56 +3621,71 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
         {/* TAB 01: OVERVIEW — ORBIT | VIETNAM COMMAND DECK V2 */}
         {activeTab === 'overview' && !hubLocked && (
-          <div key="tab-overview" className="space-y-6 hh-swap-panel">
-            {/* ZONE 0: TIẾN ĐỘ HỌC TẬP CÁ NHÂN (exam_attempts + course_progress từ Turso) */}
-            <StudyProgressPanel onOpenExamVault={() => handleTabChange('vault')} />
+          <div key="tab-overview" className="space-y-4 hh-swap-panel">
             {/* ===================================================================== */}
             {/* ZONE 1: THE ORBIT COMMAND DECK (UNIFIED HERO + POMODORO/STREAK COCKPIT)*/}
             {/* ===================================================================== */}
-            <div className="hh-command-deck p-5 sm:p-7 lg:p-8">
-              <div className="relative z-10 grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            <div className="hh-command-deck bg-[#14101F] p-4 sm:p-5 xl:p-6">
+              <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12 xl:gap-6">
                 {/* LEFT 7/12: ACADEMIC MISSION CONTROL, LIVE THPT COUNTDOWN & TYPOGRAPHY KPIs */}
-                <div className="xl:col-span-7 flex flex-col justify-between gap-5">
-                  <div className="space-y-5">
-                    {/* Top Eyebrow + Live 4-Cell Second-by-Second THPT Countdown */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1d1a29]">
-                      <div className="flex items-center gap-2.5">
-                        <span className="hh-orbit-logo-halo w-8 h-8 shrink-0">
-                          <img
-                            src="/orbit_logo_transparent.png"
-                            alt="Orbit | Vietnam"
-                            className="w-6 h-6 object-contain"
-                          />
-                        </span>
-                        <div>
-                          <div className="text-[13px] font-semibold text-[#FFB8E6]">
-                            Orbit | Vietnam · Trung tâm điều hành học thuật
-                          </div>
-                          <div className="text-[13px] text-white/60">
-                            Không gian học tập &amp; Kho đề thi mở
-                          </div>
-                        </div>
-                      </div>
+                <div className="min-w-0 xl:col-span-7">
+                  <div className="space-y-4">
+                    <h1 className="text-2xl font-semibold tracking-tight text-white [overflow-wrap:anywhere] sm:text-3xl">
+                      Chào {user ? user.global_name || user.username : 'bạn'}
+                    </h1>
+                    <div className="grid grid-cols-2 gap-2 [&>.hh-btn]:rounded-lg [&>.hh-btn]:px-2 [&>.hh-btn]:text-[13px] [&>.hh-btn]:min-h-11">
+                      <PixelButton
+                        variant="primary"
+                        className="hh-btn--sm"
+                        onClick={() => {
+                          handleTabChange('vault');
+                          setShowBookmarksOnly(false);
+                        }}
+                        icon={<BookOpen className="w-4 h-4" />}
+                      >
+                        Mở kho đề
+                      </PixelButton>
 
-                      {/* Real-time Second-by-Second THPT Countdown Strip (React.memo cô lập re-render) */}
-                      <HubThptCountdownStrip
-                        examYear={nextThptExam.examYear}
-                        targetIso={nextThptExam.targetIso}
-                      />
-                    </div>
+                      <PixelButton
+                        variant="ghost"
+                        className="hh-btn--sm"
+                        onClick={() => handleTabChange('submit_doc')}
+                        icon={<UploadCloud className="w-4 h-4 text-emerald-400" />}
+                      >
+                        Nộp đề
+                      </PixelButton>
+                      <PixelButton
+                        variant="ghost"
+                        magnetic
+                        className="hh-btn--sm"
+                        onClick={() => handleTabChange('get_exam')}
+                        icon={<Dices className="w-4 h-4" />}
+                      >
+                        Bốc theo bộ lọc
+                      </PixelButton>
 
-                    {/* Hero Headline & Context */}
-                    <div className="space-y-2">
-                      <h1 className="text-xl sm:text-2xl lg:text-[28px] font-black tracking-tight text-white leading-[1.18]">
-                        Bàn điều khiển học thuật Orbit
-                      </h1>
-                      <p className="text-[13px] sm:text-sm text-white/65 max-w-2xl leading-relaxed">
-                        Chào <strong className="text-white">{user ? user.global_name || user.username : 'bạn'}</strong>, truy cập tức thì <strong className="text-white tabular-nums">{totalDocsCount} đề thi</strong> đã kiểm định cấu trúc, mở phòng luyện đề bấm giờ nhận XP hoặc bốc ngẫu nhiên theo đúng tổ hợp môn mục tiêu.
-                      </p>
+                      <PixelButton
+                        variant="ghost"
+                        className="hh-btn--sm"
+                        onClick={handleInstantPracticePick}
+                        icon={<Dices className="w-4 h-4 text-[#FFC46B]" />}
+                      >
+                        Bốc nhanh
+                      </PixelButton>
+
+                      <PixelButton
+                        variant="ghost"
+                        className="hh-btn--sm col-span-2"
+                        onClick={() => handleTabChange('courses')}
+                        icon={<GraduationCap className="w-4 h-4 text-[#C4A6FF]" />}
+                      >
+                        Khóa học (Beta)
+                      </PixelButton>
                     </div>
+                    <HubThptCountdownStrip examYear={nextThptExam.examYear} targetIso={nextThptExam.targetIso} />
 
                     {/* Nguyện Vọng 1 Target Bar */}
-                    <div className="p-3.5 sm:p-4 rounded-xl bg-[#0B0911] border border-[#1d1a29]">
+                    <div className="rounded-xl border border-[#221a35] bg-[#0D0A14] p-3">
                       {!isEditingDream && dreamGoal ? (
                         <div
                           key="hub-dream-saved"
@@ -3701,7 +3695,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                             <Target className="w-5 h-5 text-[#FF4FCB] shrink-0" />
                             <div className="min-w-0">
                               <div className="text-[13px] font-semibold text-[#FFB8E6]">
-                                Mục tiêu Nguyện vọng 1 đã khóa
+                                Nguyện vọng 1
                               </div>
                               <div className="text-sm sm:text-base font-black text-white truncate flex flex-wrap items-center gap-2">
                                 <span>{dreamGoal.school}</span>
@@ -3726,7 +3720,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                           <div className="flex items-center justify-between">
                             <span className="text-[13px] font-bold text-[#FFB8E6] flex items-center gap-1.5">
                               <Target className="w-4 h-4 text-[#FF4FCB]" />
-                              <span>Thiết lập mục tiêu trường Đại học / Chuyên</span>
+                              <span>Đặt nguyện vọng 1</span>
                             </span>
                             {dreamGoal && (
                               <button
@@ -3765,7 +3759,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                     </div>
 
                     {/* TYPOGRAPHY-FIRST 4-COLUMN KPI STRIP (NO IDENTICAL BOX SLOP) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1d1a29] rounded-xl bg-[#0B0911] border border-[#1d1a29] overflow-hidden">
+                    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#32244d] bg-[#32244d] sm:grid-cols-4 [&>button]:bg-[#0D0A14] [&>button:hover]:bg-[#201833] [&>button]:p-3">
                       <button
                         type="button"
                         onClick={() => {
@@ -3775,11 +3769,10 @@ const DashboardContent: React.FC<DashboardProps> = ({
                         className="p-3.5 text-left hover:bg-[#14121d] transition-colors cursor-pointer group"
                       >
                         <div className="text-[13px] font-semibold text-white/55 group-hover:text-white/80">
-                          Kho đề chuẩn
+                          Kho đề
                         </div>
                         <div className="text-xl sm:text-2xl font-black text-white mt-1 tabular-nums flex items-baseline gap-1.5">
                           <span>{totalDocsCount}</span>
-                          <span className="text-xs font-mono text-[#FFB8E6] font-semibold">tệp</span>
                         </div>
                       </button>
 
@@ -3794,11 +3787,10 @@ const DashboardContent: React.FC<DashboardProps> = ({
                         className="p-3.5 text-left hover:bg-[#14121d] transition-colors cursor-pointer group"
                       >
                         <div className="text-[13px] font-semibold text-white/55 group-hover:text-white/80">
-                          Trọng điểm 12
+                          Lớp 12
                         </div>
-                        <div className="text-xl sm:text-2xl font-black text-[#FF4FCB] mt-1 tabular-nums flex items-baseline gap-1.5">
+                        <div className="mt-1 text-xl font-semibold tabular-nums text-white sm:text-2xl">
                           <span>{gradeDistribution['12'] || 0}</span>
-                          <span className="text-xs font-mono text-white/55 font-semibold">đề thi</span>
                         </div>
                       </button>
 
@@ -3814,9 +3806,8 @@ const DashboardContent: React.FC<DashboardProps> = ({
                         <div className="text-[13px] font-semibold text-white/55 group-hover:text-white/80">
                           Có đáp án
                         </div>
-                        <div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1 tabular-nums flex items-baseline gap-1.5">
+                        <div className="mt-1 text-xl font-semibold tabular-nums text-white sm:text-2xl">
                           <span>{withAnswersDocsCount}</span>
-                          <span className="text-xs font-mono text-emerald-300/75 font-semibold">đề giải</span>
                         </div>
                       </button>
 
@@ -3831,82 +3822,22 @@ const DashboardContent: React.FC<DashboardProps> = ({
                         className="p-3.5 text-left hover:bg-[#14121d] transition-colors cursor-pointer group"
                       >
                         <div className="text-[13px] font-semibold text-white/55 group-hover:text-white/80">
-                          Khối THPT 10–12
+                          THPT
                         </div>
-                        <div className="text-xl sm:text-2xl font-black text-[#38BDF8] mt-1 tabular-nums flex items-baseline gap-1.5">
+                        <div className="mt-1 text-xl font-semibold tabular-nums text-white sm:text-2xl">
                           <span>{thptDocsCount}</span>
-                          <span className="text-xs font-mono text-sky-300/75 font-semibold">tài liệu</span>
                         </div>
                       </button>
                     </div>
                   </div>
 
-                  {/* Primary Action Bar */}
-                  <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[#1d1a29]">
-                    <PixelButton
-                      variant="primary"
-                      magnetic
-                      className="hh-btn--sm"
-                      onClick={() => handleTabChange('get_exam')}
-                      icon={<Dices className="w-4 h-4" />}
-                      trailing={<ArrowRight className="w-4 h-4" />}
-                    >
-                      Mở Máy Bốc Đề
-                    </PixelButton>
-
-                    <PixelButton
-                      variant="ghost"
-                      className="hh-btn--sm"
-                      onClick={handleInstantPracticePick}
-                      icon={<Dices className="w-4 h-4 text-[#FFC46B]" />}
-                    >
-                      Bốc Thử 1 Đề Ngay
-                    </PixelButton>
-
-                    <PixelButton
-                      variant="ghost"
-                      className="hh-btn--sm"
-                      onClick={() => handleTabChange('courses')}
-                      icon={<GraduationCap className="w-4 h-4 text-[#C4A6FF]" />}
-                    >
-                      Khóa Học (Beta · Chưa hoàn thiện)
-                    </PixelButton>
-
-                    <PixelButton
-                      variant="ghost"
-                      className="hh-btn--sm"
-                      onClick={() => {
-                        handleTabChange('vault');
-                        setShowBookmarksOnly(false);
-                      }}
-                      icon={<BookOpen className="w-4 h-4" />}
-                    >
-                      Duyệt Kho Đề ({totalDocsCount})
-                    </PixelButton>
-
-                    <PixelButton
-                      variant="ghost"
-                      className="hh-btn--sm"
-                      onClick={() => handleTabChange('submit_doc')}
-                      icon={<UploadCloud className="w-4 h-4 text-emerald-400" />}
-                    >
-                      + Đóng Góp Đề
-                    </PixelButton>
-                  </div>
                 </div>
 
                 {/* RIGHT 5/12: ORBITAL FOCUS POMODORO COCKPIT (SVG RADIAL RING) */}
-                <div className="xl:col-span-5 rounded-xl bg-[#0B0911] border border-[#1d1a29] p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[#32244d] bg-[#0D0A14] p-3 sm:p-4 xl:col-span-5">
                   {/* Top Bar: Pomodoro Mode Switcher */}
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#1d1a29]">
-                    <div>
-                      <div className="text-[13px] font-semibold text-[#C4A6FF]">
-                        Buồng lái tập trung · Orbit Timer
-                      </div>
-                      <div className="text-sm font-extrabold text-white mt-0.5">
-                        Đồng Hồ Tập Trung Pomodoro 25/5
-                      </div>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#221a35] pb-3">
+                    <h2 className="text-base font-semibold text-white">Pomodoro</h2>
 
                     <div className="flex items-center gap-1 p-1 rounded-lg bg-[#14121d] border border-[#221e30]">
                       <button
@@ -3999,26 +3930,12 @@ const DashboardContent: React.FC<DashboardProps> = ({
                         </button>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#13111c] border border-[#1d1a29] space-y-1.5">
-                        <div className="flex items-center justify-between text-[13px]">
-                          <span className="font-extrabold text-[#FFB8E6] truncate">
-                            {user ? user.global_name || user.username : 'Thành viên Orbit'}
-                          </span>
-                          <span className="font-mono font-bold text-emerald-300">
-                            Pomodoro 25/5
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs font-mono text-white/55 tabular-nums">
-                          <span>{studyProfile?.pomodoro_count || 0} phiên tập trung</span>
-                          <span>{studyProfile?.exams_completed || 0} đề đã luyện</span>
-                        </div>
-                      </div>
                     </div>
                   </div>
 
                   {/* Bottom: 3 Clean Academic Metrics */}
                   <div className="pt-3 border-t border-[#1d1a29]">
-                    <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="grid grid-cols-3 gap-1 text-center [&>div]:px-1">
                       <div className="p-2.5 rounded-lg bg-[#13111c] border border-[#1d1a29]">
                         <div className="text-xs font-semibold text-white/55">Pomodoro</div>
                         <div className="text-sm font-black text-[#E2CEFF] tabular-nums mt-0.5">
@@ -4089,20 +4006,14 @@ const DashboardContent: React.FC<DashboardProps> = ({
               </SpotSurface>
             )}
 
+            {/* ZONE 0: TIẾN ĐỘ HỌC TẬP CÁ NHÂN (exam_attempts + course_progress từ Turso) */}
+            <StudyProgressPanel onOpenExamVault={() => handleTabChange('vault')} />
             {/* ===================================================================== */}
             {/* ZONE 2: 6-CELL SUBJECT MATRIX (ARCHITECTURAL CELLS WITH 3PX BAR)      */}
             {/* ===================================================================== */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-[13px] font-bold text-[#C4A6FF]">
-                    Ma trận môn học trọng điểm
-                  </span>
-                  <span className="text-white/20">•</span>
-                  <span className="text-[13px] text-white/60">
-                    Bấm vào môn bất kỳ để mở kho đề đã phân loại chuẩn GDPT 2018
-                  </span>
-                </div>
+                <h2 className="text-base font-semibold text-white">Luyện theo môn</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -4112,7 +4023,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   }}
                   className="text-[13px] font-bold text-[#FFB8E6] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Xem toàn bộ 18 môn học</span>
+                  <span>Tất cả môn</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -4137,9 +4048,6 @@ const DashboardContent: React.FC<DashboardProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-white/50">
-                            Môn học
-                          </div>
                           <div className="text-sm sm:text-[15px] font-extrabold text-white group-hover:text-[#FFB8E6] transition-colors mt-0.5 truncate">
                             {subj.shortLabel}
                           </div>
@@ -4181,40 +4089,35 @@ const DashboardContent: React.FC<DashboardProps> = ({
             {/* ===================================================================== */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
               {/* Left 8/12: High-Density Exam Workbench with Table/Card Switcher */}
-              <SpotSurface className="xl:col-span-8 hh-hub-surface p-5 sm:p-6 flex flex-col justify-between gap-4 h-full">
+              <SpotSurface className="xl:col-span-8 min-w-0 hh-hub-surface bg-[#0D0A14] p-3 sm:p-4 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1d1a29] pb-3.5">
-                  <div>
-                    <div className="text-[13px] font-semibold text-[#FF4FCB]">
-                      Đề thi &amp; tài liệu mới nhất
-                    </div>
-                    <h3 className="font-extrabold text-base sm:text-lg text-white mt-0.5">
-                      Đề Thi Vừa Kiểm Duyệt Lên Kho Cloud
-                    </h3>
-                  </div>
+                  <h2 className="text-lg font-semibold text-white">Đề mới cập nhật</h2>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1 p-1 rounded-lg bg-[#0B0911] border border-[#1d1a29]">
                       <button
                         type="button"
                         onClick={() => setVaultViewMode('table')}
-                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold cursor-pointer transition-colors ${
+                        aria-pressed={vaultViewMode === 'table'}
+                        className={`px-2.5 py-1 rounded text-xs min-h-9 font-semibold cursor-pointer transition-colors ${
                           vaultViewMode === 'table'
                             ? 'bg-[#291524] text-[#FFB8E6] border border-[#422039]'
                             : 'text-white/55 hover:text-white'
                         }`}
                       >
-                        Dạng Bảng
+                        Bảng
                       </button>
                       <button
                         type="button"
                         onClick={() => setVaultViewMode('cards')}
-                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold cursor-pointer transition-colors ${
+                        aria-pressed={vaultViewMode === 'cards'}
+                        className={`px-2.5 py-1 rounded text-xs min-h-9 font-semibold cursor-pointer transition-colors ${
                           vaultViewMode === 'cards'
                             ? 'bg-[#291524] text-[#FFB8E6] border border-[#422039]'
                             : 'text-white/55 hover:text-white'
                         }`}
                       >
-                        Dạng Thẻ
+                        Thẻ
                       </button>
                     </div>
 
@@ -4242,7 +4145,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                     </div>
                   ) : (
                     <div className="py-12 text-center text-sm text-white/45">
-                      Chưa có tài liệu nào.
+                      Chưa có đề mới.
                     </div>
                   )
                 ) : vaultViewMode === 'table' ? (
@@ -4256,14 +4159,13 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 )}
 
                 <div className="pt-2.5 border-t border-[#1d1a29] flex flex-wrap items-center justify-between gap-2 text-[13px] text-white/60">
-                  <span>Bấm trực tiếp vào tên đề để mở trình đọc PDF hoặc Phòng Thi Thực Chiến</span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => handleTabChange('submit_doc')}
                       className="text-emerald-300 hover:underline font-bold cursor-pointer"
                     >
-                      + Đóng góp đề mới
+                      Nộp đề
                     </button>
                     <button
                       type="button"
@@ -4753,20 +4655,13 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
         {/* TAB 02 & 03: VAULT */}
         {activeTab === 'vault' && !hubLocked && (
-          <div key="tab-vault" className="space-y-6 hh-swap-panel">
+          <div key="tab-vault" className="space-y-3 hh-swap-panel">
             {/* Vault Header */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <div className="text-[13px] font-semibold text-[#C4A6FF] mb-1">
-                  Orbit | Vietnam · Kho lưu trữ đề thi
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex flex-wrap items-center gap-3">
-                  <span>{showBookmarksOnly ? 'Tủ Sách Ôn Luyện Của Tôi' : 'Kho Đề Thi Thực Chiến'}</span>
-                  <span className="font-mono tabular-nums text-[13px] sm:text-sm px-3 py-1 rounded-xl bg-[#201833] border border-[#32244d] text-[#E2D4FF]">
-                    {displayedDocuments.length} đề
-                  </span>
-                </h1>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-white">
+                {showBookmarksOnly ? 'Tủ sách' : 'Kho đề'}
+                <span className="rounded-md border border-[#32244d] bg-[#14101F] px-2 py-1 text-sm tabular-nums text-[#C4A6FF]">{displayedDocuments.length}</span>
+              </h1>
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* View Mode Toggle: Cards vs High-Density Table */}
@@ -4774,24 +4669,26 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setVaultViewMode('cards')}
-                    className={`px-2.5 py-1 rounded-lg text-[13px] font-mono font-bold cursor-pointer transition-colors ${
+                    aria-pressed={vaultViewMode === 'cards'}
+                    className={`px-2.5 py-1 rounded-lg text-[13px] min-h-9 font-semibold cursor-pointer transition-colors ${
                       vaultViewMode === 'cards'
                         ? 'bg-[#291524] text-[#FFB8E6] border border-[#422039]'
                         : 'text-white/55 hover:text-white'
                     }`}
                   >
-                    Dạng Thẻ
+                    Thẻ
                   </button>
                   <button
                     type="button"
                     onClick={() => setVaultViewMode('table')}
-                    className={`px-2.5 py-1 rounded-lg text-[13px] font-mono font-bold cursor-pointer transition-colors ${
+                    aria-pressed={vaultViewMode === 'table'}
+                    className={`px-2.5 py-1 rounded-lg text-[13px] min-h-9 font-semibold cursor-pointer transition-colors ${
                       vaultViewMode === 'table'
                         ? 'bg-[#291524] text-[#FFB8E6] border border-[#422039]'
                         : 'text-white/55 hover:text-white'
                     }`}
                   >
-                    Dạng Bảng
+                    Bảng
                   </button>
                 </div>
 
@@ -4802,15 +4699,15 @@ const DashboardContent: React.FC<DashboardProps> = ({
                   className="hh-hub-chip group"
                 >
                   <Star className={`w-3.5 h-3.5 transition-transform duration-200 group-hover:scale-110 ${showBookmarksOnly ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
-                  <span>{showBookmarksOnly ? 'Đang xem Tủ Sách' : `Tủ Sách (${bookmarkedIds.size})`}</span>
+                  <span>Tủ sách ({bookmarkedIds.size})</span>
                 </button>
 
                 <PixelButton
-                  variant="primary"
+                  variant="primary" className="hh-btn--sm rounded-lg max-sm:w-full"
                   onClick={() => handleTabChange('submit_doc')}
                   icon={<UploadCloud className="w-4 h-4" />}
                 >
-                  + Nộp Đề Mới
+                  Nộp đề
                 </PixelButton>
               </div>
             </div>
@@ -4820,35 +4717,24 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
             {/* Lưới Hồ Sơ Đề Thi (Hỗ trợ cả Dạng Thẻ & Dạng Bảng Mật Độ Cao) */}
             {isLoadingDocs ? (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                {[1, 2, 3, 4].map((idx) => (
-                  <div
-                    key={idx}
-                    className="p-6 rounded-xl hh-hub-surface space-y-4"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 h-5 rounded skeleton-shimmer" />
-                      <div className="w-20 h-5 rounded skeleton-shimmer" />
-                    </div>
-                    <div className="w-4/5 h-6 rounded skeleton-shimmer" />
-                    <div className="w-1/2 h-4 rounded skeleton-shimmer" />
-                  </div>
-                ))}
+              <div role="status" aria-busy="true" className="space-y-2">
+                <span className="text-sm text-[#CBC2DB]">Đang tải đề…</span>
+                {[1, 2, 3, 4].map(i => <div key={i} aria-hidden="true" className="skeleton-shimmer h-24 rounded-xl" />)}
               </div>
             ) : displayedDocuments.length > 0 ? (
               <div className="space-y-5">
                 {vaultViewMode === 'table' ? (
-                  <SpotSurface className="hh-hub-surface p-4 sm:p-5 space-y-2">
+                  <SpotSurface className="hh-hub-surface bg-[#0D0A14] p-2 space-y-2">
                     {paginatedDocuments.map((doc) => renderExamCompactRow(doc))}
                   </SpotSurface>
                 ) : (
                   <div
-                    className={`grid gap-4 sm:gap-5 ${
+                    className={`grid gap-3 ${
                       config.vaultGridCols === '1'
                         ? 'grid-cols-1'
                         : config.vaultGridCols === '3'
                         ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
-                        : 'grid-cols-1 xl:grid-cols-2'
+                        : 'grid-cols-1 md:grid-cols-2'
                     }`}
                   >
                     {paginatedDocuments.map((doc) => renderExamDossierCard(doc))}
@@ -4879,7 +4765,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 )}
               </div>
             ) : (
-              <SpotSurface className="hh-hub-surface p-10 text-center space-y-4">
+              <SpotSurface className="hh-hub-surface space-y-4 bg-[#14101F] px-4 py-8 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto">
                   {showBookmarksOnly ? (
                     <Star className="w-6 h-6 text-amber-400" />
@@ -4889,19 +4775,15 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 </div>
                 <div className="space-y-1">
                   <div className="text-base font-extrabold text-white">
-                    {showBookmarksOnly
-                      ? 'Tủ sách cá nhân của bạn đang trống'
-                      : 'Không tìm thấy đề thi khớp với tiêu chí lọc'}
+                    {showBookmarksOnly && !bookmarkedIds.size ? 'Chưa lưu đề nào' : 'Không tìm thấy đề phù hợp'}
                   </div>
                   <p className="text-[13px] text-white/55 max-w-md mx-auto">
-                    {showBookmarksOnly
-                      ? 'Hãy nhấn biểu tượng ngôi sao trên các thẻ đề thi để lưu vào Tủ Sách ôn luyện.'
-                      : 'Hãy thử đặt lại bộ lọc hoặc đổi từ khóa tìm kiếm để xem toàn bộ kho đề.'}
+                    {showBookmarksOnly && !bookmarkedIds.size ? 'Nhấn ngôi sao bên cạnh đề để lưu vào tủ sách.' : 'Thử đổi từ khóa hoặc bỏ bớt bộ lọc.'}
                   </p>
                 </div>
                 <div>
                   <PixelButton variant="primary" onClick={handleResetAllFilters}>
-                    Khôi phục toàn bộ kho đề ({documentsList.length || stats.total_real})
+                    {showBookmarksOnly ? 'Về kho đề' : 'Đặt lại bộ lọc'}
                   </PixelButton>
                 </div>
               </SpotSurface>
@@ -4911,23 +4793,15 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
         {/* TAB 05: SUBMIT_DOC */}
         {activeTab === 'submit_doc' && !hubLocked && (
-          <div key="tab-submit-doc" className="space-y-6 hh-swap-panel">
-            <SpotSurface className="hh-hub-surface p-6 sm:p-8">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                    Đóng Góp Đề Thi &amp; Tài Liệu Học Tập
-                  </h1>
-                  <p className="text-[13px] sm:text-sm text-white/65 mt-1 max-w-2xl">
-                    Chia sẻ đề thi hoặc chuyên đề ôn tập (PDF, DOCX, TXT, Google Drive) để đóng góp cho cộng đồng và nhận vinh danh Credit Tác giả vĩnh viễn.
-                  </p>
-                </div>
-              </div>
-            </SpotSurface>
+          <div key="tab-submit-doc" className="space-y-4 hh-swap-panel">
+            <header className="flex items-center gap-3 border-b border-[#221a35] pb-4">
+              <UploadCloud aria-hidden="true" className="size-6 shrink-0 text-[#C4A6FF]" />
+              <h1 className="text-2xl font-semibold tracking-tight text-white">Nộp đề</h1>
+            </header>
 
             <Suspense
               fallback={
-                <div className="p-8 text-center text-[13px] text-white/50">Đang mở cổng đóng góp tài liệu...</div>
+                <div role="status" className="rounded-xl border border-[#221a35] bg-[#14101F] p-5 text-sm text-[#CBC2DB]">Đang mở biểu mẫu nộp đề…</div>
               }
             >
               <DocUploadZone
