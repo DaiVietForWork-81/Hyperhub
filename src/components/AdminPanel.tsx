@@ -1770,7 +1770,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
     {
       id: 'config',
       label: 'Hệ Thống & Cầu Nối',
-      subtitle: 'Hot-Reload Cogs, Turso & API',
+      subtitle: 'Hot-Reload Cogs, Kho Đề & API',
       badge: 'Online',
       icon: <Settings2 className="w-4 h-4" />,
     },
@@ -1985,7 +1985,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <Cloud className="w-3.5 h-3.5 text-[#3FC07A]" />
                   <span>{syncingSystem ? 'Đang đồng bộ...' : 'Đồng bộ Kho đề chờ'}</span>
                 </span>
-                <span className="text-[10px] font-mono text-[#3FC07A] tabular-nums">Turso ↔ Bot</span>
+                <span className="text-[10px] font-mono text-[#3FC07A] tabular-nums">SQLite ↔ Discord</span>
               </button>
             </div>
             <div className="space-y-2 rounded-lg border border-[#221a35] bg-[#0D0A14] p-3">
@@ -2824,7 +2824,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <div className="p-4 sm:p-5 rounded-xl bg-[#0D0A14] border border-[#221a35] flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-0.5">
                     <div className="text-xs font-medium text-[#949494] flex items-center gap-2">
-                      <span>Kho Đề Vô Hạn Discord (#1556682296235393034) &amp; Chỉ Mục Turso Cloud</span>
+                      <span>Kho Đề Vô Hạn Discord (#1556682296235393034) &amp; Chỉ Mục Bot SQLite</span>
                       <span className="px-2 py-0.2 rounded bg-[#13261C] text-[#3FC07A] ring-1 ring-[#23422D] text-[10px] font-bold">
                         ∞ Vô hạn
                       </span>
@@ -2901,7 +2901,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                           }
                           showFeedback(
                             'success',
-                            data.message || 'Đã đồng bộ Kho Đề giữa Turso Cloud và Discord Bot!'
+                            data.message || 'Đã đồng bộ Kho Đề giữa Bot SQLite và Discord #database!'
                           );
                         } catch {
                           showFeedback('error', 'Không thể gọi đồng bộ Kho Đề');
@@ -3719,7 +3719,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                       <Cloud className="w-4 h-4 text-[#3FC07A]" />
-                      <span>Điều phối Hot-Reload Cogs &amp; Đồng bộ Turso Cloud</span>
+                      <span>Điều phối Hot-Reload Cogs &amp; Đồng bộ Discord #database</span>
                     </h3>
                     <span className="px-2.5 py-0.5 text-[11px] font-mono tabular-nums rounded-md bg-[#13261C] text-[#3FC07A] ring-1 ring-[#23422D]">
                       Local Runtime Active
@@ -3729,7 +3729,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <div className="p-3 rounded-lg bg-[#0B0911] ring-1 ring-[#32244d] text-xs text-[#E2E2E2]">
                     <div className="text-[11px] text-[#949494] mb-0.5">Chế độ vận hành hiện tại:</div>
                     <div className="font-semibold">
-                      Đồng bộ trực tiếp Turso libSQL Cloud ↔ Discord Bot (Không phụ thuộc GitHub)
+                      Đồng bộ trực tiếp Bot SQLite ↔ Discord #database (mỗi 30s khi có thay đổi)
                     </div>
                   </div>
 
@@ -3894,7 +3894,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     </div>
                     <div className="text-[11px] text-[#949494] mt-0.5">
                       Tắt hoàn toàn Webhook thông báo ngoài; toàn bộ tệp đề thi được đẩy thẳng vào kênh lưu trữ{' '}
-                      <code className="text-white">#1556682296235393034</code> cho dung lượng vô hạn (∞), chỉ lưu chỉ mục siêu nhẹ trên Turso.
+                      <code className="text-white">#1556682296235393034</code> cho dung lượng vô hạn (∞), chỉ mục lưu tại Bot SQLite &amp; sync định kỳ 30s lên Discord.
                     </div>
                   </div>
                 </div>

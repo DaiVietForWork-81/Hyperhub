@@ -812,7 +812,7 @@ export const DocUploadZone: React.FC<DocUploadZoneProps> = ({
           hasSuccess = true;
           markQueueItem(i, { status: 'queued' });
         } catch {
-          markQueueItem(i, { status: 'error', errorMessage: 'Không thể lưu tạm lên Turso Cloud.' });
+          markQueueItem(i, { status: 'error', errorMessage: 'Không thể lưu tạm lên Bot / Discord #database.' });
         }
         continue;
       }

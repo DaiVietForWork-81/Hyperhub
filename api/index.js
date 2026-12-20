@@ -41,6 +41,24 @@ const TURSO_AUTH_TOKEN =
   process.env.TURSO_AUTH_TOKEN ||
   localEnvVars.TURSO_AUTH_TOKEN ||
   "";
+const HAS_TURSO = Boolean(TURSO_DATABASE_URL && TURSO_AUTH_TOKEN);
+
+function parseBotOrigin(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(String(value).trim());
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) return "";
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+
+const BOT_API_ORIGIN = parseBotOrigin(
+  process.env.BOT_API_URL || localEnvVars.BOT_API_URL || ""
+);
 
 const DISCORD_GUILD_ID = "1532265330079174697";
 const DISCORD_DATABASE_CHANNEL_ID =
@@ -347,8 +365,11 @@ async function callDiscordRest(endpoint, method = "GET", body = null) {
 }
 
 async function executeTurso(sql, args = []) {
-  if (!TURSO_DATABASE_URL || !TURSO_AUTH_TOKEN) {
-    throw new Error("TURSO_DATABASE_URL hoặc TURSO_AUTH_TOKEN chưa được cấu hình trên máy chủ.");
+  if (!HAS_TURSO) {
+    const err = new Error("Backend chưa được cấu hình (cần BOT_API_URL + BOT_RPC_SECRET).");
+    err.code = "BACKEND_NOT_CONFIGURED";
+    err.statusCode = 503;
+    throw err;
   }
   const url = `${TURSO_DATABASE_URL.replace(/\/+$/, "")}/v2/pipeline`;
   const positionalArgs = args.map((arg) => {
@@ -617,8 +638,169 @@ async function verifyAdminAccess(req) {
   return { ok: false, reason: "not_admin" };
 }
 
+function validApiTarget(value) {
+  if (typeof value !== "string" || !value.startsWith("/api/")) return false;
+  const path = value.split("?")[0];
+  return (
+    /^\/api\/[a-zA-Z0-9_./~-]+$/.test(path) &&
+    !path.includes("//") &&
+    !path.split("/").some((part) => part === "." || part === "..") &&
+    !/[\u0000-\u0020\u007f#]/.test(value)
+  );
+}
+
+function isAllowedDiscordCdnUrl(loc) {
+  try {
+    const u = new URL(loc);
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    return (
+      h === "cdn.discordapp.com" ||
+      h === "media.discordapp.net" ||
+      h.endsWith(".discordapp.com") ||
+      h.endsWith(".discordapp.net")
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function fetchBot(origin, secret, method, path, inputHeaders, payload, timeoutMs = 12_000) {
+  if (!validApiTarget(path)) {
+    return new Response(JSON.stringify({ error: "Invalid API path" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  }
+  if (!origin || !secret) {
+    return new Response(JSON.stringify({ error: "Backend not configured" }), {
+      status: 503,
+      headers: { "content-type": "application/json" },
+    });
+  }
+
+  const url = new URL(path, origin);
+  const target = url.pathname + url.search;
+  const normMethod = String(method || "GET").toUpperCase();
+  const body =
+    ["GET", "HEAD"].includes(normMethod) || payload == null
+      ? undefined
+      : typeof payload === "string"
+      ? payload
+      : JSON.stringify(payload);
+
+  const headers = new Headers();
+  const hop = String(inputHeaders?.connection || "")
+    .toLowerCase()
+    .split(",")
+    .map((v) => v.trim());
+
+  for (const name of ["accept", "range", "if-range"]) {
+    if (!hop.includes(name) && typeof inputHeaders?.[name] === "string") {
+      headers.set(name, inputHeaders[name]);
+    }
+  }
+  if (!hop.includes("authorization") && /^Bearer \S+$/.test(inputHeaders?.authorization || "")) {
+    headers.set("authorization", inputHeaders.authorization);
+  }
+  if (body !== undefined) headers.set("content-type", "application/json");
+
+  const ts = String(Math.floor(Date.now() / 1000));
+  headers.set("x-rpc-timestamp", ts);
+  headers.set(
+    "x-rpc-signature",
+    createHmac("sha256", secret)
+      .update(`${ts}:${normMethod}:${target}:0:${body ?? ""}`)
+      .digest("hex")
+  );
+
+  try {
+    return await fetch(origin + target, {
+      method: normMethod,
+      headers,
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: "Bot API offline" }), {
+      status: 503,
+      headers: { "content-type": "application/json" },
+    });
+  }
+}
+
+async function sendBotProxyResponse(res, upstream) {
+  const status = upstream.status;
+  if ([301, 302, 303, 307, 308].includes(status)) {
+    const loc = upstream.headers.get("location") || "";
+    if (!isAllowedDiscordCdnUrl(loc)) {
+      return res.status(502).json({ error: "Blocked unsafe upstream redirect" });
+    }
+    res.setHeader("Location", loc);
+    return res.status(status).end();
+  }
+
+  for (const name of [
+    "content-type",
+    "content-disposition",
+    "content-range",
+    "accept-ranges",
+    "cache-control",
+    "retry-after",
+  ]) {
+    const val = upstream.headers.get(name);
+    if (val) res.setHeader(name, val);
+  }
+
+  if (status === 204 || status === 304) {
+    return res.status(status).end();
+  }
+  const ab = await upstream.arrayBuffer();
+  return res.status(status).send(Buffer.from(ab));
+}
+
+function shouldDirectProxyToBot(pathname, method) {
+  if (
+    pathname === "/api/health" ||
+    pathname === "/api/security/status" ||
+    pathname === "/api/ai/tutor" ||
+    pathname === "/api/account/logout" ||
+    pathname === "/api/account/link" ||
+    pathname === "/api/account/verify-code" ||
+    pathname === "/api/documents/deep_verify" ||
+    pathname === "/api/documents/submit" ||
+    pathname.startsWith("/api/system/")
+  ) {
+    return false;
+  }
+  if (pathname === "/api/study/checkin" && method === "POST") return false;
+  if (pathname.startsWith("/api/forum/") && method === "POST") return false;
+
+  return (
+    pathname === "/api/documents" ||
+    pathname.startsWith("/api/documents/") ||
+    pathname === "/api/study/exam_attempts" ||
+    pathname === "/api/study/srs" ||
+    pathname === "/api/study/profile" ||
+    pathname.startsWith("/api/study/profile/") ||
+    pathname === "/api/study/leaderboard" ||
+    pathname === "/api/courses/progress" ||
+    pathname === "/api/courses/enroll" ||
+    pathname === "/api/leaderboard" ||
+    pathname === "/api/duels/active" ||
+    pathname.startsWith("/api/user/") ||
+    pathname === "/api/skills" ||
+    pathname === "/api/forum/threads" ||
+    pathname.startsWith("/api/forum/threads/") ||
+    pathname.startsWith("/api/admin/") ||
+    pathname === "/api/webhook/handshake" ||
+    pathname === "/api/account/me"
+  );
+}
+
 async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000) {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const normMethod = String(method || "POST").toUpperCase();
   const bodyStr =
     typeof bodyObj === "string"
       ? bodyObj
@@ -626,7 +808,26 @@ async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000)
       ? JSON.stringify(bodyObj)
       : "";
 
-  const normMethod = String(method || "POST").toUpperCase();
+  // Ưu tiên gọi HTTPS trực tiếp tới Bot API khi BOT_API_URL được cấu hình (không cần Turso)
+  if (BOT_API_ORIGIN) {
+    const normalizedHeaders = {};
+    for (const [k, v] of Object.entries(reqHeaders || {})) {
+      if (typeof v === "string") normalizedHeaders[k.toLowerCase()] = v;
+    }
+    const resp = await fetchBot(
+      BOT_API_ORIGIN,
+      BOT_RPC_SECRET,
+      normMethod,
+      path,
+      normalizedHeaders,
+      bodyStr || undefined,
+      Math.max(3000, waitMs)
+    );
+    const parsed = await resp.json().catch(() => ({}));
+    return { status: resp.status, body: parsed };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
   const verifiedAdmin = "0";
   const signature = computeRpcHmacSignature(nowSec, normMethod, path, verifiedAdmin, bodyStr);
   if (!signature) {
@@ -1134,7 +1335,10 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
 
-  const parsedUrl = new URL(req.url, `https://${req.headers.host || "orbit-psi-black.vercel.app"}`);
+  if (typeof req.url !== "string" || !validApiTarget(req.url)) {
+    return res.status(400).json({ error: "Invalid API path" });
+  }
+  const parsedUrl = new URL(req.url, "https://orbit-psi-black.vercel.app");
   const pathname = parsedUrl.pathname.replace(/\/+$/, "") || "/api/status";
   const searchParams = parsedUrl.searchParams;
 
@@ -1156,10 +1360,57 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. GET /api/status
+    // 1. GET /api/status (hỗ trợ Direct Bot HTTPS proxy + fallback sạch khi offline/chưa cấu hình)
     if (pathname === "/api/status" && req.method === "GET") {
-      const kv = await getKvValue("status");
       const nowSec = Math.floor(Date.now() / 1000);
+      if (BOT_API_ORIGIN && BOT_RPC_SECRET) {
+        const probe = await fetchBot(BOT_API_ORIGIN, BOT_RPC_SECRET, "GET", "/api/status", req.headers, undefined, 3000);
+        if (probe.ok) {
+          const botStatus = await probe.json().catch(() => ({}));
+          return res.status(200).json({
+            ...botStatus,
+            status: "online",
+            bot_online: true,
+            bridge_mode: "vercel_bot_direct",
+            archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
+            storage_capacity: "infinite_discord_cdn",
+            security_layers: 7,
+          });
+        }
+        if (!HAS_TURSO) {
+          return res.status(200).json({
+            status: "bot_offline",
+            bot_online: false,
+            bot_user: "Orbit Bot (Đang offline)",
+            bot_id: 0,
+            ping_ms: 0,
+            guilds_count: 1,
+            uptime_seconds: 0,
+            timestamp: nowSec,
+            bridge_mode: "vercel_cloud_standby",
+            archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
+            storage_capacity: "infinite_discord_cdn",
+            security_layers: 7,
+          });
+        }
+      }
+      if (!HAS_TURSO) {
+        return res.status(200).json({
+          status: "backend_unconfigured",
+          bot_online: false,
+          bot_user: "Orbit Gateway (Chưa cấu hình BOT_API_URL)",
+          bot_id: 0,
+          ping_ms: 0,
+          guilds_count: 1,
+          uptime_seconds: 0,
+          timestamp: nowSec,
+          bridge_mode: "vercel_cloud_standby",
+          archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
+          storage_capacity: "infinite_discord_cdn",
+          security_layers: 7,
+        });
+      }
+      const kv = await getKvValue("status");
       if (kv && kv.data && nowSec - kv.updated_at <= 90) {
         return res.status(200).json({
           ...kv.data,
@@ -1184,6 +1435,33 @@ export default async function handler(req, res) {
         storage_capacity: "infinite_discord_cdn",
         security_layers: 7,
       });
+    }
+
+    // Chế độ Zero-Turso Direct HTTPS Proxy sang Bot SQLite + Discord #database
+    if (BOT_API_ORIGIN && shouldDirectProxyToBot(pathname, req.method)) {
+      if (!BOT_RPC_SECRET) {
+        return res.status(503).json({
+          error: "Backend not configured",
+          message: "BOT_RPC_SECRET chưa được cấu hình trên máy chủ.",
+        });
+      }
+      const proxyHeaders = { ...req.headers };
+      if (!proxyHeaders.authorization) {
+        const cookies = parseCookies(req);
+        if (cookies?.orbit_session) {
+          proxyHeaders.authorization = `Bearer ${String(cookies.orbit_session).trim()}`;
+        }
+      }
+      const upstream = await fetchBot(
+        BOT_API_ORIGIN,
+        BOT_RPC_SECRET,
+        req.method,
+        pathname + (parsedUrl.search || ""),
+        proxyHeaders,
+        req.body,
+        12_000
+      );
+      return await sendBotProxyResponse(res, upstream);
     }
 
     // 1b. GET /api/health
@@ -2142,6 +2420,26 @@ export default async function handler(req, res) {
         globalThis._studyCheckinCooldown.delete(oldestKey);
       }
       globalThis._studyCheckinCooldown.set(cooldownKey, nowMs);
+
+      if (BOT_API_ORIGIN && !HAS_TURSO) {
+        const proxyHeaders = { ...req.headers };
+        if (!proxyHeaders.authorization) {
+          const cookies = parseCookies(req);
+          if (cookies?.orbit_session) {
+            proxyHeaders.authorization = `Bearer ${String(cookies.orbit_session).trim()}`;
+          }
+        }
+        const upstream = await fetchBot(
+          BOT_API_ORIGIN,
+          BOT_RPC_SECRET,
+          "POST",
+          "/api/study/checkin",
+          proxyHeaders,
+          { ...body, discord_id: discordId, username, display_name: displayName, avatar_url: avatarUrl },
+          10_000
+        );
+        return await sendBotProxyResponse(res, upstream);
+      }
 
       const { todayStr, yesterdayStr } = getVnDates();
       const nowIso = new Date().toISOString();
@@ -4337,9 +4635,15 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
     );
     return res.status(rpcRes.status).json(rpcRes.body);
   } catch (err) {
+    if (err?.code === "BACKEND_NOT_CONFIGURED") {
+      return res.status(503).json({
+        error: "Backend not configured",
+        message: err.message,
+      });
+    }
     return res.status(500).json({
       error: "Vercel Bridge Error",
-      message: err?.message || "Lỗi xử lý cầu nối Vercel - Turso.",
+      message: err?.message || "Lỗi xử lý cầu nối Vercel.",
     });
   }
 }
