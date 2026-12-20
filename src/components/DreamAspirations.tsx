@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { BookmarkCheck, PencilLine, AlertTriangle, Check } from 'lucide-react';
 import { Reveal } from './hh/Reveal';
 import { PixelButton } from './hh/Controls';
+import { DreamScene } from './DreamScene';
 
 const DREAM_PILLARS = [
   {
@@ -53,6 +54,8 @@ export const DreamAspirations: React.FC = () => {
   const [savedDream, setSavedDream] = useState<{ school: string; score: string } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [sceneOpen, setSceneOpen] = useState(false);
+  const closeScene = useCallback(() => setSceneOpen(false), []);
   const schoolId = useId();
   const scoreId = useId();
 
@@ -88,6 +91,7 @@ export const DreamAspirations: React.FC = () => {
       localStorage.setItem(STORAGE_KEY, serialized);
       setSavedDream(dreamObj);
       setIsEditing(false);
+      setSceneOpen(true);
       setFeedback({ kind: 'success', text: 'Đã lưu mục tiêu. Hãy quyết tâm biến nó thành hiện thực nhé!' });
     } catch {
       setFeedback({ kind: 'error', text: 'Không lưu được: trình duyệt đang chặn bộ nhớ cục bộ.' });
@@ -141,6 +145,9 @@ export const DreamAspirations: React.FC = () => {
                   <button type="button" onClick={() => setIsEditing(true)} className="hh-quiet-btn hh-press">
                     <PencilLine className="w-4 h-4" aria-hidden="true" />
                     Đổi mục tiêu khác
+                  </button>
+                  <button type="button" onClick={() => setSceneOpen(true)} className="hh-quiet-btn hh-press">
+                    Xem hạc giấy của mình
                   </button>
                 </div>
               ) : (
@@ -218,6 +225,7 @@ export const DreamAspirations: React.FC = () => {
           </div>
         </Reveal>
       </div>
+      {sceneOpen && savedDream && <DreamScene dream={savedDream} onClose={closeScene} />}
     </section>
   );
 };
