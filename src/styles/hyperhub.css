@@ -1329,6 +1329,48 @@ body {
   .hh-channel--discord .hh-feature-list svg { color: var(--hh-petal); }
   .hh-channel--messenger .hh-feature-list svg { color: var(--hh-coral); }
 
+  .hh-join-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(7, 6, 17, 0.92);
+    animation: hh-join-fade 240ms ease-out both;
+  }
+  .hh-join-transition-card {
+    width: min(100%, 420px);
+    padding: 36px 24px;
+    border: 1px solid rgba(196, 166, 255, 0.3);
+    border-radius: 24px;
+    background: radial-gradient(circle at 50% 0%, #291c45, #100c1c 70%);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    color: var(--hh-text);
+  }
+  .hh-join-transition-orbit {
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 24px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--hh-petal);
+    border-radius: 50%;
+    color: var(--hh-petal);
+    box-shadow: 0 0 36px rgba(255, 79, 203, 0.3);
+    animation: hh-join-pulse 900ms ease-in-out infinite alternate;
+  }
+  .hh-join-transition-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.16em; color: var(--hh-petal); }
+  .hh-join-transition-card h3 { margin: 10px 0; font-size: clamp(22px, 5vw, 28px); line-height: 1.2; }
+  .hh-join-transition-card > p:not(.hh-join-transition-kicker) { color: var(--hh-text-2); }
+  .hh-join-transition-progress { height: 4px; margin: 24px 0; overflow: hidden; border-radius: 999px; background: var(--hh-surface-2); }
+  .hh-join-transition-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--hh-petal), var(--hh-violet-2)); animation: hh-join-progress 1100ms linear both; }
+  .hh-join-transition-card button { min-height: 44px; padding: 0 18px; border-radius: 10px; color: var(--hh-text); background: var(--hh-surface-2); cursor: pointer; }
+  @keyframes hh-join-fade { from { opacity: 0; } }
+  @keyframes hh-join-pulse { to { transform: scale(1.08); box-shadow: 0 0 52px rgba(255, 79, 203, 0.55); } }
+  @keyframes hh-join-progress { from { width: 0; } to { width: 100%; } }
+
   /* Sáng lập */
   .hh-tilt {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
@@ -2032,6 +2074,18 @@ body {
     font-variant-numeric: tabular-nums;
     color: var(--hh-petal);
     background: rgba(214, 31, 121, 0.2);
+  }
+  @media (max-width: 639px) {
+    .hh-cd-sessions .hh-cd-session {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'session duration' 'subject subject';
+      gap: 10px;
+    }
+    .hh-cd-sessions .hh-cd-session-idx { grid-area: session; justify-self: start; }
+    .hh-cd-sessions .hh-cd-session > div { grid-area: subject; min-width: 0; }
+    .hh-cd-sessions .hh-cd-session-badge { grid-area: duration; white-space: nowrap; }
+    .hh-cd-sessions .hh-cd-session-title { line-height: 1.4; }
+    .hh-cd-sessions .hh-cd-session-sub { font-size: 14px; line-height: 1.5; }
   }
 
   /* ========================================================================

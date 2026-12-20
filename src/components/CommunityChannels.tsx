@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Bot, Headphones, BellRing, Smartphone, Users } from 'lucide-react';
 import { Reveal } from './hh/Reveal';
 import { SpotSurface, PixelButton } from './hh/Controls';
@@ -11,6 +11,32 @@ import { useHubPulse } from '../hooks/useHubPulse';
  */
 export const CommunityChannels: React.FC = () => {
   const pulse = useHubPulse();
+  const [destination, setDestination] = useState<'Discord' | 'Messenger' | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!destination) return;
+    cancelRef.current?.focus();
+    const url = destination === 'Discord'
+      ? 'https://discord.gg/D34HX87bGe'
+      : 'https://m.me/j/AbZngp-x0Ny92IWH/';
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 1200;
+    const timer = window.setTimeout(() => window.location.assign(url), delay);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDestination(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [destination]);
+
+  const showTransition = (event: React.MouseEvent<HTMLAnchorElement>, platform: 'Discord' | 'Messenger') => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    setDestination(platform);
+  };
 
   return (
     <section id="community-channels" className="hh-section" aria-labelledby="channels-title">
@@ -52,12 +78,11 @@ export const CommunityChannels: React.FC = () => {
               variant="discord"
               block
               href="https://discord.gg/D34HX87bGe"
-              target="_blank"
+              onClick={(event) => showTransition(event, 'Discord')}
               rel="noopener noreferrer"
               trailing={<ExternalLink className="w-4 h-4" aria-hidden="true" />}
             >
               Tham gia máy chủ Discord
-              <span className="sr-only"> (mở tab mới)</span>
             </PixelButton>
           </SpotSurface>
         </Reveal>
@@ -88,12 +113,11 @@ export const CommunityChannels: React.FC = () => {
               variant="messenger"
               block
               href="https://m.me/j/AbZngp-x0Ny92IWH/"
-              target="_blank"
+              onClick={(event) => showTransition(event, 'Messenger')}
               rel="noopener noreferrer"
               trailing={<ExternalLink className="w-4 h-4" aria-hidden="true" />}
             >
               Tham gia nhóm Messenger
-              <span className="sr-only"> (mở tab mới)</span>
             </PixelButton>
           </SpotSurface>
         </Reveal>
@@ -102,6 +126,20 @@ export const CommunityChannels: React.FC = () => {
       <Reveal as="p" preset="fade" className="hh-fine hh-center">
         Hiện Orbit tập trung kết nối qua Discord và Messenger để hỗ trợ sĩ tử nhanh và kịp thời nhất.
       </Reveal>
+      {destination && (
+        <div className="hh-join-transition" role="status" aria-label={`Đang dẫn đến ${destination}`}>
+          <div className="hh-join-transition-card" aria-live="polite">
+            <div className="hh-join-transition-orbit" aria-hidden="true">
+              {destination === 'Discord' ? <DiscordGlyph className="h-9 w-9" /> : <MessengerGlyph className="h-9 w-9" />}
+            </div>
+            <p className="hh-join-transition-kicker">ORBIT · KẾT NỐI</p>
+            <h3>Đang dẫn đến {destination === 'Discord' ? 'máy chủ Discord' : 'nhóm Messenger'}…</h3>
+            <p>Sắp mở cộng đồng Orbit cho bạn.</p>
+            <div className="hh-join-transition-progress" aria-hidden="true"><span /></div>
+            <button ref={cancelRef} type="button" onClick={() => setDestination(null)}>Ở lại trang</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
