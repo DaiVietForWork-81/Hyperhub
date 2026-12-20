@@ -55,7 +55,7 @@ interface ExamDossierModalProps {
   apiBase: string;
   botOnline?: boolean;
   initialTab?: DossierModalTab;
-  onCompleteExam?: (docId: number, minutesSpent: number, summaryText?: string) => void;
+  onCompleteExam?: (docId: number, minutesSpent: number, summaryText?: string, grade?: MoetExamGradeResult) => void;
 }
 
 export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
@@ -428,7 +428,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
 
     setExamSubmitted(true);
     setExamScoreSummary(summary);
-    onCompleteExam?.(doc.id, elapsedMinutes, summary);
+    onCompleteExam?.(doc.id, elapsedMinutes, summary, grade.evaluatedQuestionCount > 0 ? grade : undefined);
   };
 
   const confidencePercent =

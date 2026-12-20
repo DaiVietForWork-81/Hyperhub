@@ -75,6 +75,7 @@ import {
   fetchStudyProfileTurso,
   recordStudyCheckinTurso,
   fetchAcademicLeaderboardTurso,
+  recordExamAttemptTurso,
 } from '../utils/tursoClient';
 import { sound } from '../utils/audio';
 import { PixelButton, SpotSurface } from './hh/Controls';
@@ -4995,8 +4996,20 @@ const DashboardContent: React.FC<DashboardProps> = ({
         apiBase={getApiBaseUrl()}
         botOnline={botStatus.online}
         initialTab={dossierInitialTab}
-        onCompleteExam={(_docId, minutesSpent) => {
+        onCompleteExam={(docId, minutesSpent, _summary, grade) => {
           triggerStudyCheckin('exam_complete', minutesSpent);
+          if (grade) {
+            void recordExamAttemptTurso({
+              doc_id: docId,
+              subject: String(documentsList.find((d) => Number(d.id) === docId)?.subject || ''),
+              score_10: grade.totalScore10,
+              raw_earned: grade.rawEarnedPoints,
+              raw_max: grade.rawMaxPoints,
+              correct_count: grade.correctCount,
+              duration_minutes: minutesSpent,
+              details: { wrong_part1: grade.wrongPart1Numbers },
+            });
+          }
         }}
       />
 

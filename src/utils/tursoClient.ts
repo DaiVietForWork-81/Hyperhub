@@ -654,3 +654,133 @@ export async function requestAiTutorGuidance(params: {
     source: data?.source || 'cloud_ai',
   };
 }
+
+// ============================================================================
+// LEARNING SYSTEM — exam attempts / course progress / enrollment
+// ============================================================================
+
+export interface ExamAttemptPayload {
+  doc_id?: number;
+  course_id?: string;
+  lesson_id?: string;
+  subject?: string;
+  score_10: number;
+  raw_earned: number;
+  raw_max: number;
+  correct_count: number;
+  duration_minutes: number;
+  details?: unknown;
+}
+
+/** POST /api/study/exam_attempts — lưu kết quả bài thi lên Turso (cần Bearer Discord) */
+export async function recordExamAttemptTurso(payload: ExamAttemptPayload): Promise<boolean> {
+  const token = getDiscordAccessToken();
+  if (!token) return false;
+  try {
+    const data = await fetchCloudApi<{ success?: boolean }>(
+      '/api/study/exam_attempts',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      },
+      12000
+    );
+    return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}
+
+export interface ExamAttemptRow {
+  id: number;
+  doc_id: number;
+  course_id: string;
+  lesson_id: string;
+  subject: string;
+  score_10: number;
+  raw_earned: number;
+  raw_max: number;
+  correct_count: number;
+  duration_minutes: number;
+  created_at: string;
+}
+
+/** GET /api/study/exam_attempts — lịch sử làm bài của chính user */
+export async function fetchExamAttemptsTurso(limit = 20): Promise<ExamAttemptRow[]> {
+  const token = getDiscordAccessToken();
+  if (!token) return [];
+  try {
+    const data = await fetchCloudApi<{ attempts?: ExamAttemptRow[] }>(
+      `/api/study/exam_attempts?limit=${encodeURIComponent(String(limit))}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+      10000
+    );
+    return data?.attempts || [];
+  } catch {
+    return [];
+  }
+}
+
+export interface CourseProgressRow {
+  course_id: string;
+  lesson_id: string;
+  completed_at: string;
+}
+
+/** GET /api/courses/progress — tiến độ bài học đã hoàn thành */
+export async function fetchCourseProgressTurso(courseId?: string): Promise<CourseProgressRow[]> {
+  const token = getDiscordAccessToken();
+  if (!token) return [];
+  try {
+    const qs = courseId ? `?course_id=${encodeURIComponent(courseId)}` : '';
+    const data = await fetchCloudApi<{ progress?: CourseProgressRow[] }>(
+      `/api/courses/progress${qs}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+      10000
+    );
+    return data?.progress || [];
+  } catch {
+    return [];
+  }
+}
+
+/** POST /api/courses/progress — đánh dấu hoàn thành 1 bài học */
+export async function markLessonCompleteTurso(courseId: string, lessonId: string): Promise<boolean> {
+  const token = getDiscordAccessToken();
+  if (!token) return false;
+  try {
+    const data = await fetchCloudApi<{ success?: boolean }>(
+      '/api/courses/progress',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ course_id: courseId, lesson_id: lessonId }),
+      },
+      10000
+    );
+    return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}
+
+/** POST /api/courses/enroll — đăng ký khóa học */
+export async function enrollCourseTurso(courseId: string, pathId = ''): Promise<boolean> {
+  const token = getDiscordAccessToken();
+  if (!token) return false;
+  try {
+    const data = await fetchCloudApi<{ success?: boolean }>(
+      '/api/courses/enroll',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ course_id: courseId, path_id: pathId }),
+      },
+      10000
+    );
+    return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}

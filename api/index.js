@@ -2251,6 +2251,166 @@ export default async function handler(req, res) {
       });
     }
 
+    // ==================== LEARNING SYSTEM: attempts / progress / enroll ====================
+    if (pathname === "/api/study/exam_attempts" && (req.method === "POST" || req.method === "GET")) {
+      const auth = await verifyDiscordBearerToken(req);
+      const discordId = String(auth?.id || "").trim();
+      if (!discordId || auth?.verified === false) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await executeTurso(
+        `CREATE TABLE IF NOT EXISTS exam_attempts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          discord_id INTEGER NOT NULL,
+          doc_id INTEGER DEFAULT 0,
+          course_id TEXT DEFAULT '',
+          lesson_id TEXT DEFAULT '',
+          subject TEXT DEFAULT '',
+          score_10 REAL DEFAULT 0,
+          raw_earned REAL DEFAULT 0,
+          raw_max REAL DEFAULT 0,
+          correct_count INTEGER DEFAULT 0,
+          duration_minutes INTEGER DEFAULT 0,
+          details_json TEXT DEFAULT '',
+          created_at TEXT NOT NULL
+        )`
+      ).catch(() => {});
+
+      if (req.method === "POST") {
+        let body = {};
+        try {
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+        } catch {}
+        const num = (v, d = 0) => {
+          const n = Number(v);
+          return Number.isFinite(n) ? n : d;
+        };
+        const detailsRaw = typeof body.details === "string" ? body.details : JSON.stringify(body.details || "");
+        const detailsJson = detailsRaw.length > 8000 ? detailsRaw.slice(0, 8000) : detailsRaw;
+        const ins = await executeTurso(
+          `INSERT INTO exam_attempts
+           (discord_id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, details_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            discordId,
+            Math.trunc(num(body.doc_id)),
+            String(body.course_id || "").slice(0, 120),
+            String(body.lesson_id || "").slice(0, 120),
+            String(body.subject || "").slice(0, 80),
+            num(body.score_10),
+            num(body.raw_earned),
+            num(body.raw_max),
+            Math.trunc(num(body.correct_count)),
+            Math.trunc(num(body.duration_minutes)),
+            detailsJson,
+            new Date().toISOString(),
+          ]
+        );
+        await executeTurso(
+          `INSERT INTO study_profiles (discord_id, exams_completed, updated_at)
+           VALUES (?, 1, ?)
+           ON CONFLICT(discord_id) DO UPDATE SET exams_completed = exams_completed + 1, updated_at = excluded.updated_at`,
+          [discordId, new Date().toISOString()]
+        ).catch(() => {});
+        return res.status(200).json({ success: true, id: ins.lastInsertRowId });
+      }
+
+      // GET: lịch sử của chính user (theo bearer, không nhận discord_id từ client)
+      const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 100);
+      const rows = await executeTurso(
+        `SELECT id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, created_at
+         FROM exam_attempts WHERE discord_id = ? ORDER BY id DESC LIMIT ?`,
+        [discordId, limit]
+      );
+      return res.status(200).json({ success: true, attempts: rows.rows || [] });
+    }
+
+    if (pathname === "/api/courses/progress" && (req.method === "POST" || req.method === "GET")) {
+      const auth = await verifyDiscordBearerToken(req);
+      const discordId = String(auth?.id || "").trim();
+      if (!discordId || auth?.verified === false) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await executeTurso(
+        `CREATE TABLE IF NOT EXISTS course_progress (
+          discord_id INTEGER NOT NULL,
+          course_id TEXT NOT NULL,
+          lesson_id TEXT NOT NULL,
+          completed_at TEXT NOT NULL,
+          PRIMARY KEY (discord_id, lesson_id)
+        )`
+      ).catch(() => {});
+
+      if (req.method === "POST") {
+        let body = {};
+        try {
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+        } catch {}
+        const courseId = String(body.course_id || "").slice(0, 120);
+        const lessonId = String(body.lesson_id || "").slice(0, 120);
+        if (!courseId || !lessonId) {
+          return res.status(400).json({ error: "Thiếu course_id hoặc lesson_id" });
+        }
+        await executeTurso(
+          `INSERT INTO course_progress (discord_id, course_id, lesson_id, completed_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(discord_id, lesson_id) DO UPDATE SET course_id = excluded.course_id, completed_at = excluded.completed_at`,
+          [discordId, courseId, lessonId, new Date().toISOString()]
+        );
+        return res.status(200).json({ success: true });
+      }
+
+      const courseId = String(searchParams.get("course_id") || "").trim();
+      const rows = courseId
+        ? await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE discord_id = ? AND course_id = ?", [discordId, courseId])
+        : await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE discord_id = ?", [discordId]);
+      return res.status(200).json({ success: true, progress: rows.rows || [] });
+    }
+
+    if (pathname === "/api/courses/enroll" && (req.method === "POST" || req.method === "GET")) {
+      const auth = await verifyDiscordBearerToken(req);
+      const discordId = String(auth?.id || "").trim();
+      if (!discordId || auth?.verified === false) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await executeTurso(
+        `CREATE TABLE IF NOT EXISTS course_enrollments (
+          discord_id INTEGER NOT NULL,
+          course_id TEXT NOT NULL,
+          path_id TEXT DEFAULT '',
+          enrolled_at TEXT NOT NULL,
+          PRIMARY KEY (discord_id, course_id)
+        )`
+      ).catch(() => {});
+
+      if (req.method === "POST") {
+        let body = {};
+        try {
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+        } catch {}
+        const courseId = String(body.course_id || "").slice(0, 120);
+        if (!courseId) {
+          return res.status(400).json({ error: "Thiếu course_id" });
+        }
+        await executeTurso(
+          `INSERT INTO course_enrollments (discord_id, course_id, path_id, enrolled_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(discord_id, course_id) DO UPDATE SET path_id = excluded.path_id, enrolled_at = excluded.enrolled_at`,
+          [discordId, courseId, String(body.path_id || "").slice(0, 120), new Date().toISOString()]
+        );
+        return res.status(200).json({ success: true });
+      }
+
+      const rows = await executeTurso(
+        "SELECT course_id, path_id, enrolled_at FROM course_enrollments WHERE discord_id = ?",
+        [discordId]
+      );
+      return res.status(200).json({ success: true, enrollments: rows.rows || [] });
+    }
+
     if (pathname === "/api/study/leaderboard" && req.method === "GET") {
       const { todayStr, yesterdayStr } = getVnDates();
       const [profRes, contribRes] = await Promise.all([
