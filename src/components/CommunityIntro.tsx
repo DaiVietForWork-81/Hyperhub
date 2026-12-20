@@ -157,7 +157,7 @@ export const CommunityIntro: React.FC<{ onOpenVault?: () => void }> = ({ onOpenV
 
         <Reveal preset="fade" delay={120} className="hh-eco-plate">
           <img
-            src="/orbit_emblem_core.png"
+            src="/orbit_logo_transparent.png"
             alt="Biểu trưng quỹ đạo tri thức Orbit | Vietnam"
             width={140}
             height={140}
