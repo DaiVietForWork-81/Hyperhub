@@ -523,7 +523,15 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       </div>
 
       {activePlayerCourse && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm">
+              <div className="rounded-2xl border border-[#32244d] bg-[#0D0A14] px-5 py-3 text-sm text-[#B6A9D4]">
+                Đang mở bài học…
+              </div>
+            </div>
+          }
+        >
           <CoursePlayer
             course={activePlayerCourse}
             pathId={selectedPathId !== 'ALL' ? selectedPathId : ''}

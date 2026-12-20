@@ -51,7 +51,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<{ lessonId: string; message: string } | null>(null);
   const [savingLessonId, setSavingLessonId] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -83,7 +83,10 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
       if (items.length === 0) return;
       const firstEl = items[0];
       const lastEl = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === firstEl) {
+      if (!dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        firstEl.focus();
+      } else if (e.shiftKey && document.activeElement === firstEl) {
         e.preventDefault();
         lastEl.focus();
       } else if (!e.shiftKey && document.activeElement === lastEl) {
@@ -142,11 +145,14 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
           return next;
         });
       } else {
-        setSaveError('Chưa lưu được tiến độ lên máy chủ (kiểm tra đăng nhập Discord hoặc kết nối mạng).');
+        setSaveError({
+          lessonId,
+          message: 'Chưa lưu được tiến độ lên máy chủ (kiểm tra đăng nhập Discord hoặc kết nối mạng).',
+        });
       }
     } catch {
       if (mountedRef.current) {
-        setSaveError('Lỗi kết nối khi lưu tiến độ bài học.');
+        setSaveError({ lessonId, message: 'Lỗi kết nối khi lưu tiến độ bài học.' });
       }
     } finally {
       if (mountedRef.current) setSavingLessonId(null);
@@ -415,19 +421,17 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
               {chapter?.title || 'Bài học'} · {current?.durationMinutes || 0} phút
             </p>
             <h2 className="text-lg sm:text-xl font-bold text-white mb-4">{current?.title}</h2>
-            {saveError && (
+            {saveError && saveError.lessonId === current?.id && (
               <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200 flex items-center gap-2">
                 <AlertCircle size={15} className="shrink-0" />
-                <span className="flex-1">{saveError}</span>
-                {current && (
-                  <button
-                    type="button"
-                    onClick={() => void completeLesson(current.id)}
-                    className="underline font-bold shrink-0"
-                  >
-                    Thử lại
-                  </button>
-                )}
+                <span className="flex-1">{saveError.message}</span>
+                <button
+                  type="button"
+                  onClick={() => void completeLesson(saveError.lessonId)}
+                  className="underline font-bold shrink-0"
+                >
+                  Thử lại
+                </button>
               </div>
             )}
             {renderLessonContent()}

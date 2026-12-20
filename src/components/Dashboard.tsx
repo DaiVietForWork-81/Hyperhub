@@ -5002,8 +5002,17 @@ const DashboardContent: React.FC<DashboardProps> = ({
 
       {/* Modal Đọc Đề PDF Trực Tiếp, Phòng Thi Thực Chiến & Hồ Sơ Kiểm Định AI */}
       {isDossierOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-black/75 backdrop-blur-sm">
+              <div className="rounded-2xl border border-[#32244d] bg-[#0D0A14] px-5 py-3 text-sm text-[#B6A9D4]">
+                Đang mở đề thi…
+              </div>
+            </div>
+          }
+        >
           <ExamDossierModal
+            key={selectedDossierDoc?.id ?? 'none'}
             doc={selectedDossierDoc}
             isOpen={isDossierOpen}
             onClose={() => setIsDossierOpen(false)}
@@ -5021,7 +5030,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             apiBase={getApiBaseUrl()}
             botOnline={botStatus.online}
             initialTab={dossierInitialTab}
-            onCompleteExam={(docId, minutesSpent, _summary, grade) => {
+            onCompleteExam={(docId, minutesSpent, _summary, grade, attemptKey) => {
               triggerStudyCheckin('exam_complete', minutesSpent);
               void recordExamAttemptTurso({
                 doc_id: docId,
@@ -5031,7 +5040,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 raw_max: grade ? grade.rawMaxPoints : 0,
                 correct_count: grade ? grade.correctCount : 0,
                 duration_minutes: minutesSpent,
-                attempt_key: `${docId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                attempt_key: attemptKey || `${docId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                 details: grade ? { wrong_part1: grade.wrongPart1Numbers, is_partial_key: grade.isPartialKey } : { ungraded: true },
               });
             }}

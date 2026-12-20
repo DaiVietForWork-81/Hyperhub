@@ -492,7 +492,7 @@ export function parseQuestionsFromRawTextClient(rawText: string): {
   }
 
   // 2. Nhận diện đáp án Đúng/Sai chuẩn 2025 (Ví dụ: "Câu 1: Đ-S-Đ-S" hoặc "1. Đ S Đ Đ")
-  const tfSeqRegex = /(?:Câu|Cau)?\s*(\d{1,2})\s*[.:\-–)]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\b/gi;
+  const tfSeqRegex = /(?:Câu|Cau)?\s*(\d{1,2})\s*[.:\-–)]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])(?=$|[\s,.;:)\]}])/gi;
   let tfm: RegExpExecArray | null;
   while ((tfm = tfSeqRegex.exec(tail)) !== null) {
     const qn = parseInt(tfm[1], 10);
@@ -803,13 +803,26 @@ export async function fetchSrsCardsTurso(): Promise<SrsMistakeCard[] | null> {
   }
 }
 
-/** POST /api/study/srs — đồng bộ theo batch tối đa 30 thẻ */
+/** POST /api/study/srs — cắt gọn text tránh 1 thẻ dài chặn cả batch, gửi theo batch 30 thẻ */
 export async function upsertSrsCardsTurso(cards: SrsMistakeCard[]): Promise<boolean> {
   const token = getDiscordAccessToken();
   if (!token || cards.length === 0) return false;
-  try {
-    for (let i = 0; i < cards.length; i += 30) {
-      const batch = cards.slice(i, i + 30);
+  const compact = cards.map((c) => {
+    const opts: Record<string, string> = {};
+    for (const [k, v] of Object.entries(c.options || {}).slice(0, 6)) {
+      opts[k] = String(v || '').slice(0, 240);
+    }
+    return {
+      ...c,
+      docTitle: String(c.docTitle || '').slice(0, 180),
+      questionText: String(c.questionText || '').slice(0, 700),
+      options: opts,
+    };
+  });
+  let allOk = true;
+  for (let i = 0; i < compact.length; i += 30) {
+    try {
+      const batch = compact.slice(i, i + 30);
       const data = await fetchCloudApi<{ success?: boolean }>(
         '/api/study/srs',
         {
@@ -819,10 +832,10 @@ export async function upsertSrsCardsTurso(cards: SrsMistakeCard[]): Promise<bool
         },
         10000
       );
-      if (!data?.success) return false;
+      if (!data?.success) allOk = false;
+    } catch {
+      allOk = false;
     }
-    return true;
-  } catch {
-    return false;
   }
+  return allOk;
 }

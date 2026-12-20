@@ -61,7 +61,7 @@ interface ExamDossierModalProps {
   apiBase: string;
   botOnline?: boolean;
   initialTab?: DossierModalTab;
-  onCompleteExam?: (docId: number, minutesSpent: number, summaryText?: string, grade?: MoetExamGradeResult) => void;
+  onCompleteExam?: (docId: number, minutesSpent: number, summaryText?: string, grade?: MoetExamGradeResult, attemptKey?: string) => void;
 }
 
 export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
@@ -111,7 +111,10 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
   const [savedSrsIds, setSavedSrsIds] = useState<Record<string, boolean>>({});
   const hydratedDocIdRef = useRef<number | null>(null);
   const submitLockRef = useRef(false);
+  const attemptKeyRef = useRef<string>('');
   const modalBoxRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Đồng bộ initialTab & khôi phục nháp theo doc.id (tránh ghi đè nháp đề khác)
   useEffect(() => {
@@ -163,7 +166,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       });
     }
 
-    // Khôi phục bài làm nháp + thời gian còn lại từ localStorage nếu có
+    // Khôi phục bài làm nháp + thời lượng + thời gian còn lại + attemptKey cố định cho lượt làm
     try {
       const savedDraft = localStorage.getItem(`orbit_exam_draft_${doc.id}`);
       if (savedDraft) {
@@ -171,22 +174,37 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
         setMcqAnswers(parsed.mcq || {});
         setTfAnswers(parsed.tf || {});
         setShortAnswers(parsed.short || {});
+        const dur = Number(parsed.durationMin);
+        const nextDur = Number.isFinite(dur) && dur > 0 ? dur : 45;
+        setExamDurationMin(nextDur);
         if (Number.isFinite(Number(parsed.secondsLeft)) && Number(parsed.secondsLeft) >= 0) {
           setExamSecondsLeft(Number(parsed.secondsLeft));
         } else {
-          setExamSecondsLeft(examDurationMin * 60);
+          setExamSecondsLeft(nextDur * 60);
+        }
+        attemptKeyRef.current =
+          typeof parsed.attemptKey === 'string' && parsed.attemptKey
+            ? parsed.attemptKey
+            : `${doc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        if (parsed.submitted) {
+          setExamSubmitted(true);
+          if (typeof parsed.summary === 'string') setExamScoreSummary(parsed.summary);
         }
       } else {
         setMcqAnswers({});
         setTfAnswers({});
         setShortAnswers({});
-        setExamSecondsLeft(examDurationMin * 60);
+        setExamDurationMin(45);
+        setExamSecondsLeft(45 * 60);
+        attemptKeyRef.current = `${doc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       }
     } catch {
       setMcqAnswers({});
       setTfAnswers({});
       setShortAnswers({});
-      setExamSecondsLeft(examDurationMin * 60);
+      setExamDurationMin(45);
+      setExamSecondsLeft(45 * 60);
+      attemptKeyRef.current = `${doc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     }
     hydratedDocIdRef.current = doc.id;
     return () => {
@@ -194,29 +212,34 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
     };
   }, [isOpen, doc, initialTab]);
 
-  // Tự động lưu nháp phiếu trả lời + thời gian còn lại (chỉ sau khi đã khôi phục xong đúng doc.id)
+  // Tự động lưu nháp phiếu trả lời + thời lượng + thời gian còn lại + attemptKey
   useEffect(() => {
     if (!isOpen || !doc || hydratedDocIdRef.current !== doc.id) return;
     try {
-      if (
+      const hasAnswers =
         Object.keys(mcqAnswers).length > 0 ||
         Object.keys(tfAnswers).length > 0 ||
-        Object.keys(shortAnswers).length > 0
-      ) {
+        Object.keys(shortAnswers).length > 0;
+      const timerChanged = examSecondsLeft !== examDurationMin * 60 || examDurationMin !== 45;
+      if (hasAnswers || timerChanged || examSubmitted) {
         localStorage.setItem(
           `orbit_exam_draft_${doc.id}`,
           JSON.stringify({
             mcq: mcqAnswers,
             tf: tfAnswers,
             short: shortAnswers,
+            durationMin: examDurationMin,
             secondsLeft: examSecondsLeft,
+            attemptKey: attemptKeyRef.current,
+            submitted: examSubmitted,
+            summary: examScoreSummary,
           })
         );
       }
     } catch {
       /* ignore */
     }
-  }, [isOpen, doc, mcqAnswers, tfAnswers, shortAnswers, examSecondsLeft]);
+  }, [isOpen, doc, mcqAnswers, tfAnswers, shortAnswers, examDurationMin, examSecondsLeft, examSubmitted, examScoreSummary]);
 
   // Đồng hồ đếm ngược phòng thi (dừng ngay khi đóng modal)
   useEffect(() => {
@@ -324,15 +347,20 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
 
     const selector =
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const initialFocus = modalBoxRef.current?.querySelector<HTMLElement>(selector);
+    initialFocus?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !modalBoxRef.current) return;
       const items = Array.from(modalBoxRef.current.querySelectorAll<HTMLElement>(selector));
       if (items.length === 0) return;
-      if (e.shiftKey && document.activeElement === items[0]) {
+      if (!modalBoxRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.shiftKey && document.activeElement === items[0]) {
         e.preventDefault();
         items[items.length - 1].focus();
       } else if (!e.shiftKey && document.activeElement === items[items.length - 1]) {
@@ -347,7 +375,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       window.__lenis?.start();
       prevActive?.focus();
     };
-  }, [isOpen, doc, onClose]);
+  }, [isOpen, doc]);
 
   const filteredQuestions = useMemo(() => {
     if (!searchInExam.trim()) return parsedQuestions;
@@ -497,7 +525,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
 
     setExamSubmitted(true);
     setExamScoreSummary(summary);
-    onCompleteExam?.(doc.id, elapsedMinutes, summary, grade.evaluatedQuestionCount > 0 ? grade : undefined);
+    onCompleteExam?.(doc.id, elapsedMinutes, summary, grade.evaluatedQuestionCount > 0 ? grade : undefined, attemptKeyRef.current);
   };
 
   const confidencePercent =
@@ -1326,6 +1354,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                   type="button"
                   onClick={() => {
                     submitLockRef.current = false;
+                    attemptKeyRef.current = `${doc.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
                     setMcqAnswers({});
                     setTfAnswers({});
                     setShortAnswers({});

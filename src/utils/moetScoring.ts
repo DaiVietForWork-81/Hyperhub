@@ -361,3 +361,35 @@ export function saveSrsMistakeCard(input: {
   persistSrsCards(cards);
   return updatedCard;
 }
+
+export function reviewSrsCard(
+  cardId: string,
+  remembered: boolean,
+): SrsMistakeCard | null {
+  const cards = getSrsMistakeCards();
+  const idx = cards.findIndex((c) => c.id === cardId);
+  if (idx < 0) return null;
+
+  const card = cards[idx];
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const nextIdx = remembered
+    ? Math.min(card.intervalIndex + 1, SRS_INTERVAL_DAYS.length - 1)
+    : 0;
+  const mistakeCount = remembered ? card.mistakeCount : card.mistakeCount + 1;
+
+  const updated: SrsMistakeCard = {
+    ...card,
+    intervalIndex: nextIdx,
+    nextReviewAt: new Date(
+      nowMs + SRS_INTERVAL_DAYS[nextIdx] * 86400000,
+    ).toISOString(),
+    lastReviewedAt: nowIso,
+    updatedAt: nowIso,
+    mistakeCount,
+  };
+
+  cards[idx] = updated;
+  persistSrsCards(cards);
+  return updated;
+}

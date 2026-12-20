@@ -3,11 +3,27 @@
  * Panel tiến độ học tập cá nhân: lịch sử làm bài (exam_attempts) + % khóa học (course_progress).
  * Dữ liệu thật từ Turso qua /api/study/exam_attempts + /api/courses/progress (Bearer Discord).
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { History, TrendingUp, BookOpen, RefreshCw } from 'lucide-react';
-import { fetchExamAttemptsTurso, fetchCourseProgressTurso, ExamAttemptRow } from '../utils/tursoClient';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { History, TrendingUp, BookOpen, RefreshCw, Loader2 } from 'lucide-react';
+import {
+  fetchExamAttemptsTurso,
+  fetchCourseProgressTurso,
+  fetchSrsCardsTurso,
+  upsertSrsCardsTurso,
+  ExamAttemptRow,
+} from '../utils/tursoClient';
+import {
+  getSrsMistakeCards,
+  mergeSrsCards,
+  persistSrsCards,
+  type SrsMistakeCard,
+} from '../utils/moetScoring';
 import type { CoursesCatalogPayload } from '../courses/types';
 import { getInitialCoursesCatalog } from '../courses/coursesCatalog';
+
+const SrsReviewModal = lazy(() =>
+  import('./SrsReviewModal').then((m) => ({ default: m.SrsReviewModal })),
+);
 
 interface StudyProgressPanelProps {
   catalog?: CoursesCatalogPayload | null;
@@ -27,6 +43,11 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
   const [attempts, setAttempts] = useState<ExamAttemptRow[]>([]);
   const [courseStats, setCourseStats] = useState<{ courseId: string; done: number; total: number }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [srsOpen, setSrsOpen] = useState(false);
+  const [srsLoading, setSrsLoading] = useState(false);
+  const [dueCards, setDueCards] = useState<SrsMistakeCard[]>(() =>
+    getSrsMistakeCards().filter((c) => Date.parse(c.nextReviewAt) <= Date.now()),
+  );
   const reqIdRef = useRef(0);
 
   const load = useCallback(() => {
@@ -67,6 +88,35 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
     };
   }, [load]);
 
+  const openSrsReview = useCallback(async () => {
+    setSrsLoading(true);
+    try {
+      const local = getSrsMistakeCards();
+      const remote = await fetchSrsCardsTurso();
+      let source = local;
+      if (remote) {
+        const { merged, toPush } = mergeSrsCards(local, remote);
+        source = merged;
+        persistSrsCards(merged);
+        if (toPush.length > 0) void upsertSrsCardsTurso(toPush);
+      }
+      const now = Date.now();
+      const due = source.filter((c) => Date.parse(c.nextReviewAt) <= now);
+      setDueCards(due);
+      if (due.length > 0) setSrsOpen(true);
+    } finally {
+      setSrsLoading(false);
+    }
+  }, []);
+
+  const handleSrsReviewed = useCallback((updated: SrsMistakeCard) => {
+    setDueCards((prev) => {
+      const next = prev.filter((c) => c.id !== updated.id);
+      if (next.length === 0) setSrsOpen(false);
+      return next;
+    });
+  }, []);
+
   const graded = attempts.filter((a) => a.raw_max > 0);
   const avgScore =
     graded.length > 0
@@ -82,14 +132,28 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
           <TrendingUp size={16} className="text-[#9B5CFF]" /> Tiến độ học tập
           <span className="text-[10px] font-mono text-[#B6A9D4] font-normal">(10 lượt gần nhất)</span>
         </h3>
-        <button
-          type="button"
-          onClick={load}
-          className="p-2 min-h-[36px] min-w-[36px] rounded-lg hover:bg-white/10 text-[#B6A9D4]"
-          aria-label="Làm mới"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          {dueCards.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void openSrsReview()}
+              disabled={srsLoading}
+              className="min-h-[36px] px-2.5 rounded-lg border border-[#32244d] bg-[#14101F] text-[11px] font-semibold text-[#FFB8E6] hover:bg-[#7C3AED]/15 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] disabled:opacity-50"
+              aria-label={`Ôn ${dueCards.length} thẻ SRS đến hạn`}
+            >
+              {srsLoading && <Loader2 size={12} className="animate-spin" />}
+              <span>Ôn {dueCards.length} thẻ</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={load}
+            className="p-2 min-h-[36px] min-w-[36px] rounded-lg hover:bg-white/10 text-[#B6A9D4]"
+            aria-label="Làm mới"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
       {showSkeleton ? (
@@ -184,6 +248,17 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
             )}
           </div>
         </>
+      )}
+      {srsOpen && dueCards.length > 0 && (
+        <Suspense fallback={null}>
+          <SrsReviewModal
+            card={dueCards[0]}
+            remainingCount={dueCards.length}
+            open={srsOpen}
+            onClose={() => setSrsOpen(false)}
+            onReviewed={handleSrsReviewed}
+          />
+        </Suspense>
       )}
     </div>
   );

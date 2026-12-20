@@ -922,7 +922,7 @@ function parseQuestionsAndKeys(rawText) {
       answerKeys[String(qn)] = km[2].toUpperCase();
     }
   }
-  const tfSeqRegex = /(?:Câu|Cau)?\s*(\d{1,2})\s*[.:\-–)]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\b/gi;
+  const tfSeqRegex = /(?:Câu|Cau)?\s*(\d{1,2})\s*[.:\-–)]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])(?=$|[\s,.;:)\]}])/gi;
   let tfm;
   while ((tfm = tfSeqRegex.exec(tailText)) !== null) {
     const qn = parseInt(tfm[1], 10);
@@ -2370,41 +2370,17 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: "Unauthorized" });
       }
 
+      // Không DROP/RENAME bảng cũ từ serverless HTTP (tránh race mất dữ liệu giữa nhiều instance).
+      // Ghi vào course_progress_v2 (PK đầy đủ 3 cột), đọc UNION với bảng cũ nếu còn tồn tại.
       await executeTurso(
-        `CREATE TABLE IF NOT EXISTS course_progress (
+        `CREATE TABLE IF NOT EXISTS course_progress_v2 (
           discord_id TEXT NOT NULL,
           course_id TEXT NOT NULL,
           lesson_id TEXT NOT NULL,
           completed_at TEXT NOT NULL,
           PRIMARY KEY (discord_id, course_id, lesson_id)
         )`
-      ).catch(() => {});
-      // Nâng cấp PK cũ (discord_id, lesson_id) → (discord_id, course_id, lesson_id) đúng 1 lần mỗi cold start
-      if (!globalThis._courseProgressPkChecked) {
-        globalThis._courseProgressPkChecked = true;
-        try {
-          const info = await executeTurso("PRAGMA table_info(course_progress)");
-          const pkCount = (info.rows || []).filter((r) => Number(r.pk) > 0).length;
-          if (pkCount === 2) {
-            await executeTurso(
-              `CREATE TABLE IF NOT EXISTS course_progress_v2 (
-                discord_id TEXT NOT NULL,
-                course_id TEXT NOT NULL,
-                lesson_id TEXT NOT NULL,
-                completed_at TEXT NOT NULL,
-                PRIMARY KEY (discord_id, course_id, lesson_id)
-              )`
-            );
-            await executeTurso(
-              "INSERT OR IGNORE INTO course_progress_v2 (discord_id, course_id, lesson_id, completed_at) SELECT CAST(discord_id AS TEXT), course_id, lesson_id, completed_at FROM course_progress"
-            );
-            await executeTurso("DROP TABLE course_progress");
-            await executeTurso("ALTER TABLE course_progress_v2 RENAME TO course_progress");
-          }
-        } catch {
-          globalThis._courseProgressPkChecked = false;
-        }
-      }
+      );
 
       if (req.method === "POST") {
         let body;
@@ -2419,7 +2395,7 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: "Thiếu course_id hoặc lesson_id" });
         }
         await executeTurso(
-          `INSERT INTO course_progress (discord_id, course_id, lesson_id, completed_at)
+          `INSERT INTO course_progress_v2 (discord_id, course_id, lesson_id, completed_at)
            VALUES (?, ?, ?, ?)
            ON CONFLICT(discord_id, course_id, lesson_id) DO UPDATE SET completed_at = excluded.completed_at`,
           [discordId, courseId, lessonId, new Date().toISOString()]
@@ -2428,10 +2404,23 @@ export default async function handler(req, res) {
       }
 
       const courseId = String(searchParams.get("course_id") || "").trim();
-      const rows = courseId
-        ? await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE discord_id = ? AND course_id = ?", [discordId, courseId])
-        : await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE discord_id = ?", [discordId]);
-      return res.status(200).json({ success: true, progress: rows.rows || [] });
+      const v2Rows = courseId
+        ? await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress_v2 WHERE discord_id = ? AND course_id = ?", [discordId, courseId])
+        : await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress_v2 WHERE discord_id = ?", [discordId]);
+      let legacyRows = [];
+      try {
+        const leg = courseId
+          ? await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE CAST(discord_id AS TEXT) = ? AND course_id = ?", [discordId, courseId])
+          : await executeTurso("SELECT course_id, lesson_id, completed_at FROM course_progress WHERE CAST(discord_id AS TEXT) = ?", [discordId]);
+        legacyRows = leg.rows || [];
+      } catch {
+        legacyRows = [];
+      }
+      const seenProgress = new Map();
+      for (const r of [...legacyRows, ...(v2Rows.rows || [])]) {
+        seenProgress.set(`${r.course_id}::${r.lesson_id}`, r);
+      }
+      return res.status(200).json({ success: true, progress: [...seenProgress.values()] });
     }
 
     if (pathname === "/api/courses/enroll" && (req.method === "POST" || req.method === "GET")) {
@@ -2485,7 +2474,8 @@ export default async function handler(req, res) {
     if (pathname === "/api/study/srs" && (req.method === "POST" || req.method === "GET")) {
       res.setHeader("Cache-Control", "private, no-store");
       const authHeader = String(req.headers.authorization || "");
-      if (!authHeader.startsWith("Bearer ")) {
+      const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (bearerToken.length < 10) {
         return res.status(401).json({ error: "Thiếu Bearer token" });
       }
       const auth = await verifyDiscordBearerToken(req);
@@ -2552,8 +2542,13 @@ export default async function handler(req, res) {
         ) {
           return res.status(400).json({ error: "Cấu trúc thẻ SRS không hợp lệ" });
         }
-        const updatedAt = new Date(tsMs).toISOString();
-        const cardJson = JSON.stringify({ ...c, updatedAt });
+        const updatedAt = new Date(Math.min(tsMs, Date.now() + 5 * 60 * 1000)).toISOString();
+        const cardJson = JSON.stringify({
+          ...c,
+          questionText: String(c.questionText || "").slice(0, 800),
+          docTitle: String(c.docTitle || "").slice(0, 200),
+          updatedAt,
+        });
         if (cardJson.length > 4000) {
           return res.status(400).json({ error: "Nội dung thẻ SRS quá lớn" });
         }
