@@ -10,6 +10,7 @@ import {
   GraduationCap,
   BookOpen,
   Play,
+  Rocket,
   FileText,
   CheckCircle2,
   Clock,
@@ -30,6 +31,7 @@ import {
   getInitialCoursesCatalog,
   fetchRemoteCoursesCatalog,
 } from './coursesCatalog';
+import { CoursePlayer } from './CoursePlayer';
 
 interface CoursesHubProps {
   /** Callback tùy chọn khi người dùng muốn mở Kho Đề Thi của môn tương ứng trên Hub chính */
@@ -64,6 +66,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
   const [selectedGrade, setSelectedGrade] = useState<'ALL' | CourseGradeLevel>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>('course-toan-12-2025');
+  const [activePlayerCourse, setActivePlayerCourse] = useState<CourseItem | null>(null);
 
   const syncWithKhoaHocRepo = useCallback(async () => {
     setIsSyncing(true);
@@ -435,6 +438,17 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                     <span>{isExpanded ? 'Thu gọn khung bài giảng' : 'Xem khung bài giảng'}</span>
                   </button>
 
+                  {course.lessonsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActivePlayerCourse(course)}
+                      className="px-3 py-2 rounded-xl bg-[#9B5CFF] hover:bg-[#8B47FF] text-white text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors min-h-[40px]"
+                    >
+                      <Rocket className="w-3.5 h-3.5" />
+                      <span>Vào học</span>
+                    </button>
+                  )}
+
                   {onOpenExamVaultForSubject && (
                     <button
                       type="button"
@@ -453,6 +467,13 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
           })}
         </div>
       </div>
+
+      {activePlayerCourse && (
+        <CoursePlayer
+          course={activePlayerCourse}
+          onClose={() => setActivePlayerCourse(null)}
+        />
+      )}
     </div>
   );
 };
