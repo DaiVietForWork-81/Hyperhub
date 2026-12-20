@@ -1596,20 +1596,6 @@ export default async function handler(req, res) {
         pathname === "/api/docs/archive") &&
       req.method === "GET"
     ) {
-      // Ưu tiên truy vấn trực tiếp Server Master DB (data/bot.db) qua Bot API Bridge nếu kết nối trực tiếp khả dụng
-      const botDirectDocs = await tryForwardToBotApi(
-        "GET",
-        `/api/documents${urlObj.search || ""}`,
-        req.headers,
-        null,
-        1800
-      );
-      if (botDirectDocs && botDirectDocs.ok && botDirectDocs.data && Array.isArray(botDirectDocs.data.documents)) {
-        return res.status(200).json({
-          ...botDirectDocs.data,
-          storage_architecture: "server_master_direct",
-        });
-      }
       const rawLimit = (searchParams.get("limit") || "20").trim().toLowerCase();
       let limit = 20;
       let page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
