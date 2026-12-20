@@ -649,6 +649,13 @@ body {
   .hh-hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
   .hh-hero-ctas > span { display: inline-flex; }
   @media (max-width: 520px) {
+    .hh-hero-main { display: flex; flex-direction: column; align-items: flex-start; }
+    .hh-hero-mark { order: 0; }
+    .hh-hero-lede { order: 1; }
+    .hh-hero-ctas { order: 2; width: 100%; margin-bottom: 18px; }
+    .hh-hero-sub { order: 3; }
+    .hh-pillars { order: 4; }
+    .hh-hero-live { order: 5; }
     .hh-hero-ctas > span { flex: 1 1 100%; }
     .hh-hero-ctas .hh-btn { width: 100%; }
   }
@@ -2085,7 +2092,8 @@ body {
   @media (max-width: 639px) {
     .hh-toggle-chip,
     .hh-cd-mode-btn,
-    .hh-cd-cohort-btn { min-height: 44px; }
+    .hh-cd-cohort-btn,
+    .hh-inline-cta { min-height: 44px; }
     .hh-link { padding: 13px 0; }
     .hh-modal-backdrop {
       -webkit-backdrop-filter: blur(6px);
