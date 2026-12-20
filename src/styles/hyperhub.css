@@ -135,6 +135,16 @@ body {
     backdrop-filter: blur(10px);
   }
   .hh-header[data-menu='true'] { background-color: var(--hh-ink-2); }
+  .hh-scroll-progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    transform-origin: left center;
+    transform: scaleX(0);
+    pointer-events: none;
+    background: linear-gradient(90deg, #ff4fcb 0%, #9b5cff 55%, #38bdf8 100%);
+    will-change: transform;
+  }
 
   .hh-header-inner {
     max-width: 1240px;

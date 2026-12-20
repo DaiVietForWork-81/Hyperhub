@@ -29,9 +29,9 @@ export const useSmoothScroll = (enabled: boolean = true) => {
       return;
     }
 
-    // Lenis configuration: snappy, direct response, zero lag (chỉ bật ở Trang Chủ, tắt ở Hub để cuộn bảng & sidebar 120Hz gốc)
+    // Lenis configuration: mượt mà, nhẹ máy trên chuột desktop (tắt trên touch & Hub để giữ cuộn 120Hz gốc)
     const lenis = new Lenis({
-      duration: 0.6,
+      duration: 0.85,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',

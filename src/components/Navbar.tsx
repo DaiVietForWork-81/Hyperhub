@@ -5,6 +5,7 @@ import { PixelMark } from './hh/PixelMark';
 import { useHubPulse } from '../hooks/useHubPulse';
 import { preloadHub } from '../hubLoader';
 import { sound } from '../utils/audio';
+import { onScrollFrame } from '../motion/scroll';
 
 type Tab = 'overview' | 'courses' | 'forum' | 'vault' | 'get_exam' | 'submit_doc' | 'admin';
 
@@ -55,10 +56,26 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
   const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const toggleRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   const activeKey = NAV_ITEMS.find((i) => isItemActive(i, activeView, activeTab))?.key ?? 'home';
 
   useEffect(() => sound.subscribe(setSoundEnabled), []);
+
+  // Thanh tiến trình cuộn 2px GPU-only (0 re-render React, dùng chung onScrollFrame)
+  useEffect(() => {
+    if (activeView !== 'home') {
+      if (progressRef.current) progressRef.current.style.transform = 'scaleX(0)';
+      return;
+    }
+    return onScrollFrame((scrollY, viewportH) => {
+      const el = progressRef.current;
+      if (!el) return;
+      const max = Math.max(1, document.documentElement.scrollHeight - viewportH);
+      const ratio = Math.min(1, Math.max(0, scrollY / max));
+      el.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    });
+  }, [activeView]);
 
   // Nền header: chỉ đổi state khi vượt ngưỡng (không re-render theo từng pixel cuộn)
   useEffect(() => {
@@ -275,6 +292,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
           </span>
         </button>
       </div>
+      {activeView === 'home' && (
+        <div ref={progressRef} className="hh-scroll-progress" aria-hidden="true" />
+      )}
 
       {/* Drawer luôn được mount để có cả animation vào lẫn ra; inert khi đóng */}
       <div

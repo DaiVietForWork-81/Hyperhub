@@ -8,6 +8,14 @@ import './styles/hyperhub.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './context/ToastContext';
 
+// Bật hệ thống scroll-reveal & intro animation (tự tắt khi user chọn Reduced Motion)
+if (
+  typeof window !== 'undefined' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+) {
+  document.documentElement.classList.add('hh-motion');
+}
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>

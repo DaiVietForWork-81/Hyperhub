@@ -17,7 +17,7 @@ const sweepVisibleUnrevealed = () => {
   if (typeof window === 'undefined') return;
   const pending = document.querySelectorAll('[data-reveal]:not([data-revealed])');
   if (pending.length === 0) return;
-  const triggerBottom = window.innerHeight + 2400;
+  const triggerBottom = window.innerHeight - 16;
   pending.forEach((el) => {
     const rect = el.getBoundingClientRect();
     if (rect.top <= triggerBottom && rect.bottom >= -160) {
@@ -49,8 +49,8 @@ const getObserver = (): IntersectionObserver | null => {
         }
       }
     },
-    // Kích hoạt sớm trước khi phần tử vào viewport để cuộn nhanh không bị khoảng trống
-    { rootMargin: '240px 0px 2400px 0px', threshold: 0 }
+    // Kích hoạt ngay khi phần tử chuẩn bị lọt vào viewport để thấy animation mượt mà
+    { rootMargin: '80px 0px -36px 0px', threshold: 0 }
   );
   return observer;
 };
@@ -64,7 +64,7 @@ export const observeReveal = (el: Element | null): (() => void) => {
     return () => {};
   }
   const rect = el.getBoundingClientRect();
-  if (rect.top <= window.innerHeight + 2400 && rect.bottom >= 0) {
+  if (rect.top <= window.innerHeight * 0.96 && rect.bottom >= 0) {
     reveal(el);
     return () => {};
   }
