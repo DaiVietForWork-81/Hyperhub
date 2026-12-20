@@ -83,6 +83,20 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* Mobile: tránh double-tap zoom chậm phản hồi trên nút/link */
+  button, a, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Mobile: input >= 16px để iOS Safari không tự zoom viewport khi focus */
+  @media (max-width: 639px) {
+    input, textarea, select {
+      font-size: 16px !important;
+    }
   }
 
   body {

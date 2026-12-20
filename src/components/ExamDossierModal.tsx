@@ -601,7 +601,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                     <a
                       key={q.number}
                       href={`#reader-q-${q.number}`}
-                      className={`px-2 py-0.5 rounded text-xs font-mono font-bold shrink-0 border transition-colors ${
+                      className={`min-h-[32px] min-w-[32px] px-2 py-0.5 rounded text-xs font-mono font-bold shrink-0 border transition-colors ${
                         hasSelected
                           ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                           : 'bg-white/5 text-slate-300 border-white/10 hover:border-purple-400'
@@ -701,7 +701,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                               }`}
                             >
                               <span
-                                className={`w-6 h-6 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
+                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
                                   isChosen
                                     ? 'bg-[#FF3CA6] text-white'
                                     : 'bg-white/10 text-slate-300'
@@ -1137,7 +1137,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [qNum]: prev[qNum] === opt ? '' : opt,
                                   }))
                                 }
-                                className={`w-6 h-6 rounded-md text-[11px] font-mono font-black transition-all cursor-pointer ${
+                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-md text-[11px] font-mono font-black transition-all cursor-pointer ${
                                   isRight
                                     ? 'bg-emerald-500 text-black'
                                     : isWrong
@@ -1185,7 +1185,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [key]: p[key] === true ? null : true,
                                   }))
                                 }
-                                className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer ${
                                   val === true
                                     ? 'bg-emerald-500 text-black'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1201,7 +1201,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                                     [key]: p[key] === false ? null : false,
                                   }))
                                 }
-                                className={`px-2 py-0.5 rounded font-bold cursor-pointer ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer ${
                                   val === false
                                     ? 'bg-rose-500 text-white'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
