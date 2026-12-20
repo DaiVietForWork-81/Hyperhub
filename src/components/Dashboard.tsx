@@ -79,6 +79,7 @@ import {
 } from '../utils/tursoClient';
 import { sound } from '../utils/audio';
 import { PixelButton, SpotSurface } from './hh/Controls';
+import { StudyProgressPanel } from './StudyProgressPanel';
 import { getNextThptExamInfo } from './ExamCountdown';
 import { CoursesHub } from '../courses/CoursesHub';
 import { ForumHub } from './ForumHub';
@@ -3633,6 +3634,8 @@ const DashboardContent: React.FC<DashboardProps> = ({
         {/* TAB 01: OVERVIEW — ORBIT | VIETNAM COMMAND DECK V2 */}
         {activeTab === 'overview' && !hubLocked && (
           <div key="tab-overview" className="space-y-6 hh-swap-panel">
+            {/* ZONE 0: TIẾN ĐỘ HỌC TẬP CÁ NHÂN (exam_attempts + course_progress từ Turso) */}
+            <StudyProgressPanel onOpenExamVault={() => handleTabChange('vault')} />
             {/* ===================================================================== */}
             {/* ZONE 1: THE ORBIT COMMAND DECK (UNIFIED HERO + POMODORO/STREAK COCKPIT)*/}
             {/* ===================================================================== */}
