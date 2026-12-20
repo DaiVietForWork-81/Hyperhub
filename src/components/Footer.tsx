@@ -38,7 +38,7 @@ export const Footer: React.FC<{ onOpenDashboard?: () => void }> = ({ onOpenDashb
           <span className="hh-word-learn">LEARN</span> · <span className="hh-word-grow">GROW</span> ·{' '}
           <span className="hh-word-connect">CONNECT</span>
         </p>
-        <p className="hh-fine">Different paths. One orbit. · Đồng sáng lập: Dai Viet, GithuZ, Nguyễn Duy, Lê Minh</p>
+        <p className="hh-fine">Different paths. One orbit. · Đồng sáng lập: Dai Viet, GithuZ</p>
       </div>
 
       <nav aria-label="Liên kết chân trang">

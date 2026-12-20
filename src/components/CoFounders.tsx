@@ -18,15 +18,15 @@ const FOUNDERS = [
 ];
 
 export const CoFounders: React.FC = () => (
-  <section id="co-founders" className="hh-section" aria-labelledby="founders-title">
+  <section id="co-founders" className="hh-section" aria-label="Đồng sáng lập">
     <div className="hh-founder-row">
       {FOUNDERS.map((f) => (
         <div key={f.initials} className="hh-founder-card">
-          <div className="hh-founder-initials">{f.initials}</div>
-          <h4 className="hh-founder-name">{f.name}</h4>
+          <div className="hh-founder-avatar">{f.initials}</div>
+          <h3 className="hh-founder-name">{f.name}</h3>
           <p className="hh-founder-role">{f.role}</p>
           <a href={f.fbUrl} target="_blank" rel="noopener noreferrer" className="hh-founder-fb">
-            [Facebook]({f.fbUrl})
+            Facebook
           </a>
           <blockquote className="hh-founder-quote">“{f.quote}”</blockquote>
         </div>
