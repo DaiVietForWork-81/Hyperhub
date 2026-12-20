@@ -4,7 +4,7 @@
  * Không cần ngrok hay Cloudflare Tunnel.
  */
 
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 const localEnvVars = {};
 try {
@@ -348,8 +348,8 @@ async function callDiscordRest(endpoint, method = "GET", body = null) {
 }
 
 async function executeTurso(sql, args = []) {
-  if (!TURSO_AUTH_TOKEN) {
-    throw new Error("TURSO_AUTH_TOKEN chưa được cấu hình trên máy chủ.");
+  if (!TURSO_DATABASE_URL || !TURSO_AUTH_TOKEN) {
+    throw new Error("TURSO_DATABASE_URL hoặc TURSO_AUTH_TOKEN chưa được cấu hình trên máy chủ.");
   }
   const url = `${TURSO_DATABASE_URL.replace(/\/+$/, "")}/v2/pipeline`;
   const positionalArgs = args.map((arg) => {
@@ -365,19 +365,29 @@ async function executeTurso(sql, args = []) {
     return { type: "text", value: String(arg) };
   });
 
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${TURSO_AUTH_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      requests: [
-        { type: "execute", stmt: { sql, args: positionalArgs } },
-        { type: "close" },
-      ],
-    }),
+  const bodyStr = JSON.stringify({
+    requests: [
+      { type: "execute", stmt: { sql, args: positionalArgs } },
+      { type: "close" },
+    ],
   });
+  let resp;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${TURSO_AUTH_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: bodyStr,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (resp.ok || (resp.status !== 429 && resp.status < 500) || attempt === 1) break;
+    } catch (err) {
+      if (attempt === 1) throw err;
+    }
+  }
 
   if (!resp.ok) {
     const errText = await resp.text();
@@ -436,12 +446,7 @@ async function getKvValue(key) {
 const DISCORD_TOKEN_CACHE_TTL_MS = 180 * 1000; // 3 phút
 
 function hashTokenKey(token) {
-  try {
-    const crypto = require("crypto");
-    return crypto.createHash("sha256").update(token).digest("hex");
-  } catch {
-    return token.slice(0, 24);
-  }
+  return createHash("sha256").update(token).digest("hex");
 }
 
 function parseCookies(req) {

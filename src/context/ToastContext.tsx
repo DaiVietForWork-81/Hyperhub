@@ -72,7 +72,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       <aside
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"
+        className="fixed bottom-4 inset-x-4 sm:bottom-5 sm:left-auto sm:right-5 sm:w-full z-[9999] flex flex-col gap-2.5 sm:max-w-sm pointer-events-none"
       >
         {toasts.map((toast) => {
           const isSuccess = toast.type === 'success';
@@ -84,7 +84,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             <div
               key={toast.id}
               role="status"
-              className={`pointer-events-auto p-4 rounded-2xl border backdrop-blur-2xl shadow-xl flex items-start gap-3 transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in ${
+              className={`pointer-events-auto p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md shadow-xl flex items-start gap-3 transition-colors duration-200 hh-toast-in ${
                 isSuccess
                   ? 'bg-[#100B1A]/96 border-emerald-500/40 text-emerald-200 shadow-emerald-950/30'
                   : isError
