@@ -1804,7 +1804,7 @@ body {
   }
   .hh-hub-chip:active { transform: scale(var(--hh-scale-press-sm, 0.965)); }
   @media (max-width: 639px) {
-    .hh-hub-chip { min-height: 44px; }
+    .hh-hub-chip { min-height: 44px; font-size: 14px; }
   }
   .hh-hub-chip[data-active='true'] {
     color: #ffffff;
