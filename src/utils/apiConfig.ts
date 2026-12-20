@@ -25,7 +25,7 @@ function isSafeUrl(urlStr: string): boolean {
     const parsed = new URL(urlStr);
     const host = parsed.hostname.toLowerCase();
     if (ALLOWED_API_HOSTS.includes(host)) return true;
-    return host.endsWith(".vercel.app");
+    return false;
   } catch {
     return false;
   }

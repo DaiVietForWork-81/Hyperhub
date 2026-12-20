@@ -828,18 +828,8 @@ const DashboardContent: React.FC<DashboardProps> = ({
       }
     }
     if (!confirmed) {
-      if (stored?.id === '1529864608813416449') {
-        setIsAdmin(true);
-        setAdminInfo({
-          user_id: stored.id,
-          username: stored.username,
-          role_name: '👑 Owner',
-        });
-        writeCachedAdmin(true);
-      } else {
-        setIsAdmin(false);
-        setAdminInfo(null);
-      }
+      setIsAdmin(false);
+      setAdminInfo(null);
     }
   }, [writeCachedAdmin]);
 

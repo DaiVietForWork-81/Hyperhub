@@ -389,6 +389,27 @@ body {
     .hh-drawer { display: none; }
   }
 
+  /* ---- ĐIỆN THOẠI: nút bấm đủ lớn cho ngón tay, không chờ delay 300ms ---- */
+  @media (max-width: 959px) {
+    .hh-brand { padding: 8px 8px 8px 0; }
+    .hh-sound-btn { width: 44px; height: 44px; }
+    .hh-link-btn,
+    .hh-user-chip { height: 44px; }
+    .hh-header-inner { padding: 0 16px; }
+  }
+
+  /* Tránh chờ 300ms sau mỗi lần bấm trên màn hình cảm ứng */
+  .hh-brand,
+  .hh-menu-toggle,
+  .hh-sound-btn,
+  .hh-link-btn,
+  .hh-user-chip,
+  .hh-drawer-item,
+  .hh-drawer-discord,
+  .hh-founder-fb {
+    touch-action: manipulation;
+  }
+
   /* ========================================================================
      HERO
      ======================================================================== */

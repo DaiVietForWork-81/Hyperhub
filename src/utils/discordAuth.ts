@@ -274,7 +274,7 @@ export async function syncLinkedAccount(apiBaseUrl: string): Promise<boolean> {
 
 export async function isStoredTokenAlive(): Promise<boolean> {
   const token = getDiscordAccessToken();
-  if (!token) return true;
+  if (!token) return false;
   try {
     const res = await fetch('https://discord.com/api/users/@me', {
       headers: { Authorization: `Bearer ${token}` },
@@ -282,7 +282,7 @@ export async function isStoredTokenAlive(): Promise<boolean> {
     });
     return res.ok;
   } catch {
-    return true;
+    return false;
   }
 }
 

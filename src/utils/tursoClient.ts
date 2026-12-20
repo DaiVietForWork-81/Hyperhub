@@ -10,7 +10,6 @@
 import { getApiBaseUrl, DEFAULT_VERCEL_URL, API_FETCH_HEADERS } from './apiConfig';
 import { getDiscordAccessToken } from './discordAuth';
 
-export const TURSO_DATABASE_URL = 'https://daiviet-daiviet.aws-ap-northeast-1.turso.io';
 export const DISCORD_DATABASE_CHANNEL_ID = '1556682296235393034';
 
 /**

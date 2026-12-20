@@ -42,7 +42,6 @@ const TURSO_AUTH_TOKEN =
   localEnvVars.TURSO_AUTH_TOKEN ||
   "";
 
-const BOT_OWNER_ID = "1529864608813416449";
 const DISCORD_GUILD_ID = "1532265330079174697";
 const DISCORD_DATABASE_CHANNEL_ID =
   process.env.DATABASE_ARCHIVE_CHANNEL_ID ||
@@ -566,22 +565,6 @@ async function verifyAdminAccess(req) {
   if (!uid || !userData) return { ok: false, reason: "no_token" };
   if (userData.verified === false) return { ok: false, reason: "unverified" };
 
-  if (uid === BOT_OWNER_ID) {
-    return {
-      ok: true,
-      admin: {
-        is_admin: true,
-        user_id: uid,
-        username: userData.username || "Owner",
-        display_name: userData.global_name || userData.username || "Owner",
-        role_name: "👑 Owner",
-        tier: "owner",
-        full_control: true,
-        permissions: FULL_ADMIN_PERMS,
-      },
-    };
-  }
-
   const guildAccess = await getKvValue("guild_access");
   const adminsMap = guildAccess?.data?.admins || {};
   if (adminsMap[uid]) {
@@ -644,7 +627,7 @@ async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000)
       : "";
 
   const normMethod = String(method || "POST").toUpperCase();
-  const verifiedAdmin = reqHeaders?.["X-Vercel-Verified-Admin"] === "1" ? "1" : "0";
+  const verifiedAdmin = "0";
   const signature = computeRpcHmacSignature(nowSec, normMethod, path, verifiedAdmin, bodyStr);
   if (!signature) {
     return {
@@ -654,7 +637,6 @@ async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000)
   }
   const signedHeaders = {
     ...(reqHeaders || {}),
-    "X-Vercel-Verified-Admin": verifiedAdmin,
     "X-Rpc-Timestamp": String(nowSec),
     "X-Rpc-Signature": signature,
   };
@@ -677,7 +659,7 @@ async function forwardRpcToBot(method, path, reqHeaders, bodyObj, waitMs = 8000)
     origin: "https://orbit-psi-black.vercel.app",
     view: path,
     tab: method,
-    user: (reqHeaders && (reqHeaders["X-Discord-User-Id"] || reqHeaders["x-discord-user-id"])) || "Orbit Web RPC",
+    user: "Orbit Web RPC",
   }).catch(() => {});
 
   const deadline = Date.now() + waitMs;
@@ -2964,7 +2946,7 @@ export default async function handler(req, res) {
         const liveRpc = await forwardRpcToBot(
           "GET",
           `/api/admin/bootstrap?guild_id=${encodeURIComponent(reqGuildId || DISCORD_GUILD_ID)}`,
-          { "X-Vercel-Verified-Admin": "1" },
+          { },
           null,
           3500
         );
@@ -3051,7 +3033,7 @@ export default async function handler(req, res) {
         const liveRpc = await forwardRpcToBot(
           "GET",
           pathname + (parsedUrl.search || ""),
-          { "X-Vercel-Verified-Admin": "1" },
+          { },
           null,
           3200
         );
@@ -3068,7 +3050,7 @@ export default async function handler(req, res) {
       const liveRpc = await forwardRpcToBot(
         "GET",
         pathname + (parsedUrl.search || ""),
-        { "X-Vercel-Verified-Admin": "1" },
+        { },
         null,
         3500
       );
@@ -3096,7 +3078,7 @@ export default async function handler(req, res) {
 
       if (action === "delete") {
         await executeTurso(`DELETE FROM documents_archive WHERE id IN (${placeholders})`, docIds);
-        await forwardRpcToBot("POST", pathname, { "X-Vercel-Verified-Admin": "1" }, body, 2000).catch(() => {});
+        await forwardRpcToBot("POST", pathname, { }, body, 2000).catch(() => {});
         return res.status(200).json({
           success: true,
           deleted_ids: docIds,
@@ -3118,7 +3100,7 @@ export default async function handler(req, res) {
           [...params, ...docIds]
         );
       }
-      await forwardRpcToBot("POST", pathname, { "X-Vercel-Verified-Admin": "1" }, body, 2000).catch(() => {});
+      await forwardRpcToBot("POST", pathname, { }, body, 2000).catch(() => {});
       return res.status(200).json({
         success: true,
         updated_ids: docIds,
@@ -3140,7 +3122,7 @@ export default async function handler(req, res) {
         await forwardRpcToBot(
           "DELETE",
           pathname,
-          { "X-Vercel-Verified-Admin": "1" },
+          { },
           null,
           1500
         );
@@ -3178,7 +3160,7 @@ export default async function handler(req, res) {
         await forwardRpcToBot(
           "PATCH",
           pathname,
-          { "X-Vercel-Verified-Admin": "1" },
+          { },
           body,
           1500
         );
@@ -3723,7 +3705,7 @@ Trả về đúng 1 JSON:
       const rpcSys = await forwardRpcToBot(
         "POST",
         pathname,
-        { "X-Vercel-Verified-Admin": "1" },
+        { },
         req.body || {},
         3500
       );
@@ -4014,7 +3996,6 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
       if (!check.ok) {
         return res.status(403).json({ error: "Forbidden", message: "Yêu cầu quyền Quản trị viên" });
       }
-      rpcHeaders["X-Vercel-Verified-Admin"] = "1";
       rpcHeaders["X-Verified-Admin-Id"] = String(check.admin.user_id);
     }
 
