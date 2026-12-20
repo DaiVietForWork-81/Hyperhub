@@ -2060,6 +2060,7 @@ body {
     font-weight: 700;
     color: var(--hh-text);
   }
+  .hh-cd-session-name { white-space: nowrap; }
   .hh-cd-session-sub {
     margin: 2px 0 0;
     font-size: 13px;

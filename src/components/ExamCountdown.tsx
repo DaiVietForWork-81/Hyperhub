@@ -673,20 +673,25 @@ export const ExamCountdown: React.FC<ExamCountdownProps> = ({ onNavigateTab }) =
           </p>
 
           <ol className="hh-cd-sessions">
-            {activeSchedule.sessions.map((s) => (
-              <li key={s.idx} className="hh-cd-session">
-                <span className="hh-cd-session-idx" aria-hidden="true">
-                  Ca {Number(s.idx)}
-                </span>
-                <div>
-                  <h4 className="hh-cd-session-title">{s.subject}</h4>
-                  <p className="hh-cd-session-sub">
-                    {s.dateStr} · {s.timeRange}
-                  </p>
-                </div>
-                <span className="hh-cd-session-badge">{s.duration}</span>
-              </li>
-            ))}
+            {activeSchedule.sessions.map((s) => {
+              const detailStart = s.subject.indexOf(' (');
+              return (
+                <li key={s.idx} className="hh-cd-session">
+                  <span className="hh-cd-session-idx" aria-hidden="true">
+                    Ca {Number(s.idx)}
+                  </span>
+                  <div>
+                    <h4 className="hh-cd-session-title">
+                      {detailStart < 0 ? s.subject : <><span className="hh-cd-session-name">{s.subject.slice(0, detailStart)}</span>{s.subject.slice(detailStart)}</>}
+                    </h4>
+                    <p className="hh-cd-session-sub">
+                      {s.dateStr} · {s.timeRange}
+                    </p>
+                  </div>
+                  <span className="hh-cd-session-badge">{s.duration}</span>
+                </li>
+              );
+            })}
           </ol>
 
           <div className="hh-eco-main-foot">
