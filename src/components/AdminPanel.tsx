@@ -267,6 +267,30 @@ const PERM_LABELS_VI: Record<string, string> = {
   view_channel: 'Xem kênh',
 };
 
+function AdminListState({
+  loading = false,
+  children,
+}: {
+  loading?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      className="rounded-xl border border-dashed border-[#493B60] bg-[#0D0A14] p-5 text-center text-sm leading-5 text-[#CBC2DB]"
+    >
+      {loading && (
+        <div aria-hidden="true" className="mb-4 space-y-2 motion-safe:animate-pulse">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-10 rounded-lg bg-[#241C34]" />
+          ))}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParentDocs }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('roles');
   const [isPendingTab, startTabTransition] = useTransition();
@@ -467,6 +491,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   const fetchRoles = useCallback(
     async (guildId: string = selectedGuildId, forceLive: boolean = false) => {
       setLoadingRoles(true);
+      setLoadingChannels(true);
+      setLoadingBans(true);
       try {
         const apiBase = getApiBaseUrl();
         const qs = new URLSearchParams({ guild_id: guildId });
@@ -487,6 +513,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
         showFeedback('error', 'Lỗi kết nối tới máy chủ khi tải hệ thống Role');
       } finally {
         setLoadingRoles(false);
+        setLoadingChannels(false);
+        setLoadingBans(false);
       }
     },
     [selectedGuildId, getAuthHeaders, showFeedback]
@@ -658,6 +686,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   const fetchAdminBootstrap = useCallback(
     async (guildId: string = selectedGuildId, forceLive: boolean = false) => {
       setLoadingRoles(true);
+      setLoadingChannels(true);
+      setLoadingBans(true);
       try {
         const apiBase = getApiBaseUrl();
         const qs = new URLSearchParams({ guild_id: guildId });
@@ -707,6 +737,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
         /* fallback bên dưới */
       } finally {
         setLoadingRoles(false);
+        setLoadingChannels(false);
+        setLoadingBans(false);
       }
       // Fallback nếu chạy trên bản cũ chưa có /api/admin/bootstrap
       await Promise.allSettled([
@@ -851,6 +883,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   };
 
   const handleQuickPatchRole = async (roleId: string, patch: Record<string, unknown>) => {
+    setSubmitting(true);
     try {
       const apiBase = getApiBaseUrl();
       const res = await fetch(`${apiBase}/api/admin/roles/${roleId}`, {
@@ -867,6 +900,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
       }
     } catch {
       showFeedback('error', 'Lỗi kết nối khi cập nhật Role');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -975,6 +1010,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
     const uid = (overrideUserId || targetUserId).trim();
     if (!uid) {
       showFeedback('error', 'Vui lòng chọn thành viên hoặc nhập Discord User ID!');
+      return;
+    }
+    if (
+      (endpoint === 'kick' || endpoint === 'ban') &&
+      !window.confirm(`Xác nhận ${endpoint === 'ban' ? 'Ban vĩnh viễn' : 'Kick'} tài khoản ${uid}?`)
+    ) {
       return;
     }
     setSubmitting(true);
@@ -1330,6 +1371,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   };
 
   const handleSaveApiEndpoint = async (urlToSave: string) => {
+    if (testingUrl) return;
     const clean = urlToSave.trim().replace(/\/+$/, '');
     setTestingUrl(true);
     try {
@@ -1654,6 +1696,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
     [filteredDocs.length, DOC_PAGE_SIZE]
   );
 
+  useEffect(() => {
+    setDocPage((page) => Math.min(page, totalDocPages));
+  }, [totalDocPages]);
+
   const paginatedDocs = useMemo(() => {
     const start = (docPage - 1) * DOC_PAGE_SIZE;
     return filteredDocs.slice(start, start + DOC_PAGE_SIZE);
@@ -1738,25 +1784,82 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
   ];
 
   const activeModuleMeta = navTabs.find((t) => t.id === activeTab) || navTabs[0];
+  const adminNavRef = React.useRef<HTMLDivElement>(null);
+  const adminId = React.useId();
+
+  React.useLayoutEffect(() => {
+    const nav = adminNavRef.current;
+    const bar = nav?.closest('.hh-hub-shell')?.querySelector<HTMLElement>('.hh-hub-mobile-bar');
+    if (!nav || !bar) return;
+    const update = () => {
+      nav.style.top = `${bar.offsetHeight}px`;
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
+  const adminMetrics: Record<AdminTab, { label: string; value: number | string; detail: string; summary: string }> = {
+    roles: {
+      label: 'Vai trò',
+      value: roles.length,
+      detail: `${assignableRoles.length} có thể cấp`,
+      summary: `${filteredRoles.length}/${roles.length} vai trò`,
+    },
+    members: {
+      label: 'Thành viên',
+      value: members.length,
+      detail: `${bans.length} tài khoản cấm`,
+      summary: `${filteredMembers.length}/${members.length} thành viên`,
+    },
+    documents: {
+      label: 'Kho đề',
+      value: docs.length,
+      detail: duplicateDocsCount ? `${duplicateDocsCount} bản trùng` : `${uniqueDocsCount} đề độc bản`,
+      summary: `${filteredDocs.length}/${docs.length} đề`,
+    },
+    channels: {
+      label: 'Kênh',
+      value: channels.length,
+      detail: `${privateChannelsCount} riêng tư · ${Math.max(0, channels.length - privateChannelsCount)} mở`,
+      summary: `${filteredChannels.length}/${channels.length} kênh`,
+    },
+    config: {
+      label: 'Hệ thống',
+      value: tursoStats ? `${(tursoStats.totalBytes / 1048576).toFixed(1)} MB` : '—',
+      detail: 'Dung lượng kho đề',
+      summary: botOnline ? 'Bot trực tuyến' : 'Cloud',
+    },
+    logs: {
+      label: 'Nhật ký',
+      value: logSubView === 'console' ? logLines.length : auditEntries.length,
+      detail: logSubView === 'console' ? 'Dòng console' : 'Bản ghi kiểm toán',
+      summary:
+        logSubView === 'console'
+          ? `${filteredLogLines.length}/${logLines.length} dòng`
+          : `${auditEntries.length} bản ghi`,
+    },
+  };
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto my-2 bg-[#1E1B2B] ring-1 ring-[#1E1B2B] rounded-2xl overflow-hidden text-white flex flex-col gap-px">
-      {/* ================= TOP COMMAND HEADER ================= */}
-      <div className="px-5 lg:px-6 py-4 bg-[#110F18] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-3 text-white [overflow-wrap:anywhere]">
+      {/* ================= ADMIN HUB COMMAND DECK ================= */}
+      <div className="hh-command-deck flex min-w-0 flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#C6F24E]" />
+            <span aria-hidden="true" className="h-5 w-1 rounded-full bg-[#d61f79]" />
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
-              Orbit Operations Console
+              Admin Hub
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-[#1B2214] text-[#C6F24E] ring-1 ring-[#2E3B1E]">
+            <span className="rounded-md border border-[#493064] bg-[#241735] px-2 py-1 text-xs font-semibold text-[#E1CAFF]">
               {adminIdentity?.role_name || 'Quản trị viên'}
             </span>
             <span
-              className={`px-2.5 py-0.5 text-xs font-medium rounded-md ring-1 flex items-center gap-1.5 tabular-nums ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-md border flex items-center gap-1.5 tabular-nums ${
                 botOnline
-                  ? 'bg-[#13261C] text-[#3FC07A] ring-[#23422D]'
-                  : 'bg-[#142234] text-[#38BDF8] ring-[#253748]'
+                  ? 'bg-[#13261C] text-[#3FC07A] border-[#23422D]'
+                  : 'bg-[#142234] text-[#38BDF8] border-[#253748]'
               }`}
             >
               <span
@@ -1768,29 +1871,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 ? `Bot trực tuyến · ${botBridgeStatus?.ping_ms ?? 15} ms`
                 : 'Cloud trực tuyến 24/7'}
             </span>
-            <code className="px-2 py-0.5 text-[11px] font-mono rounded-md bg-[#0B0911] text-[#C6F24E] ring-1 ring-[#2E3B1E] tabular-nums">
-              Kho Đề #1556682296235393034 · ∞ Vô hạn · 7 Lớp Bảo Mật
+            <code className="hidden rounded-md bg-[#0D0A14] border border-[#221a35] px-2 py-1 font-mono text-[11px] tabular-nums text-[#C4B5DB] xl:block">
+              Kho Đề #1556682296235393034 · ∞ Vô hạn
             </code>
             {isPendingTab && (
-              <span className="px-2 py-0.5 text-[11px] rounded-md bg-[#1A1826] text-[#C6F24E] tabular-nums">
+              <span className="px-2 py-0.5 text-[11px] rounded-md bg-[#241735] text-[#E1CAFF] tabular-nums">
                 Đang chuyển phân hệ...
               </span>
             )}
           </div>
-          <p className="text-xs text-[#949494]">
-            Trung tâm điều hành tập trung: Phân cấp Role, quản lý thành viên, biên tập Kho Đề và đồng bộ hai chiều Discord Bot ↔ Web.
+          <p className="text-sm leading-5 text-[#B9B1CA]">
+            Quản lý máy chủ Discord, thành viên và kho đề Orbit.
           </p>
         </div>
 
         {/* Right Command Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="h-9 flex items-center gap-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg px-3">
-            <span className="text-xs text-[#949494]">Máy chủ:</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-[#493B60] bg-[#0D0A14] px-3 focus-within:border-[#C4A6FF] sm:w-64">
+            <span className="shrink-0 text-xs text-[#B9B1CA]">Máy chủ</span>
             <select
               value={selectedGuildId}
               onChange={(e) => setSelectedGuildId(e.target.value)}
               aria-label="Chọn máy chủ Discord cần quản trị"
-              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer tabular-nums"
+              className="h-11 min-w-0 flex-1 cursor-pointer truncate bg-transparent text-sm font-semibold text-white outline-none"
             >
               {guilds.map((g) => (
                 <option key={g.id} value={g.id} className="bg-[#110F18] text-white">
@@ -1804,8 +1907,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
             type="button"
             onClick={handleFullSystemSync}
             disabled={syncingSystem}
-            className="h-9 px-4 rounded-lg bg-[#C6F24E] hover:bg-[#D4F773] text-[#0B0911] text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-            title="Đồng bộ trực tiếp kho đề + cấu hình giữa Bot và Web qua cầu nối mã hóa 7 lớp"
+            className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#7C3AED] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-60 sm:flex-none"
+            title="Đồng bộ trực tiếp kho đề + cấu hình giữa Bot và Web"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingSystem ? 'animate-spin' : ''}`} />
             <span>{syncingSystem ? 'Đang đồng bộ...' : 'Đồng bộ Bot ↔ Web'}</span>
@@ -1813,8 +1916,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
 
           {onClose && (
             <button
+              type="button"
               onClick={onClose}
-              className="h-9 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#B4B4B4] hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="hh-hub-chip min-h-11 shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span>Đóng</span>
@@ -1823,296 +1927,196 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
         </div>
       </div>
 
-      {/* ================= 2-PANE OPERATIONS WORKSPACE ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-px bg-[#1E1B2B]">
-        {/* LEFT COMMAND RAIL (SIDEBAR NAVIGATION + QUICK ACTIONS + TELEMETRY) */}
-        <aside className="lg:col-span-3 bg-[#110F18] p-4 flex flex-col justify-between gap-5">
-          <div className="space-y-5">
-            {/* Vertical Module Navigation */}
-            <div className="space-y-1.5">
-              <div className="px-2 pb-1 text-[11px] font-semibold text-[#949494]">
-                Phân hệ điều hành (6 Modules)
-              </div>
-              {navTabs.map((t) => {
-                const isActive = activeTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => switchTab(t.id)}
-                    className={`w-full p-2.5 rounded-xl text-left transition-colors flex items-center justify-between gap-2.5 cursor-pointer relative ${
-                      isActive
-                        ? 'bg-[#161421] text-white ring-1 ring-[#2E3B1E]'
-                        : 'bg-transparent hover:bg-[#161421]/60 text-[#B4B4B4] hover:text-white'
-                    }`}
-                  >
-                    {isActive && (
-                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-[#C6F24E]" />
-                    )}
-                    <div className="flex items-center gap-2.5 min-w-0 pl-1">
-                      <span
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ring-1 ${
-                          isActive
-                            ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                            : 'bg-[#0B0911] text-[#949494] ring-[#1E1B2B]'
-                        }`}
-                      >
-                        {t.icon}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold truncate">{t.label}</div>
-                        <div className="text-[11px] text-[#8E8A9F] truncate">{t.subtitle}</div>
-                      </div>
-                    </div>
-                    {t.badge !== undefined && (
-                      <span
-                        className={`px-2 py-0.5 text-[11px] font-mono rounded-md tabular-nums shrink-0 ${
-                          isActive
-                            ? 'bg-[#1B2214] text-[#C6F24E] ring-1 ring-[#2E3B1E]'
-                            : 'bg-[#0B0911] text-[#949494] ring-1 ring-[#1E1B2B]'
-                        }`}
-                      >
-                        {t.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+      {/* ================= COLLAPSIBLE QUICK COMMANDS & TELEMETRY ================= */}
+      <div className="min-w-0 space-y-3">
+        <details className="hh-hub-surface min-w-0 px-3 sm:px-4">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#E1CAFF] list-none flex items-center justify-between gap-2">
+            <span>Lệnh nhanh và thông tin kho đề</span>
+            <span className="text-[11px] font-mono text-[#B9B1CA] tabular-nums">
+              {tursoStats ? `${(tursoStats.totalBytes / 1048576).toFixed(1)} MB` : '∞ Vô hạn'} · {botOnline ? 'Bot Online' : 'Cloud'}
+            </span>
+          </summary>
+          <div className="space-y-3 pb-3">
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <button
+                type="button"
+                onClick={handleAlignRoles}
+                disabled={aligningRoles}
+                className="min-h-11 px-3 rounded-lg bg-[#14101F] hover:bg-[#1E1B2B] border border-[#32244d] text-xs font-medium text-[#E2E2E2] flex items-center justify-between gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FFB8E6]" />
+                  <span>{aligningRoles ? 'Đang căn chỉnh...' : 'Căn chỉnh thứ bậc Role'}</span>
+                </span>
+                <span className="text-[10px] text-[#B9B1CA]">Chuẩn hóa</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRefreshDiscordPanels('all')}
+                disabled={refreshingPanels}
+                className="min-h-11 px-3 rounded-lg bg-[#14101F] hover:bg-[#1E1B2B] border border-[#32244d] text-xs font-medium text-[#E2E2E2] flex items-center justify-between gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>{refreshingPanels ? 'Đang làm mới...' : 'Làm mới Panel Discord'}</span>
+                </span>
+                <span className="text-[10px] text-[#B9B1CA]">3 kênh</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleHotReload}
+                disabled={reloadingBot}
+                className="min-h-11 px-3 rounded-lg bg-[#14101F] hover:bg-[#1E1B2B] border border-[#32244d] text-xs font-medium text-[#E2E2E2] flex items-center justify-between gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <RefreshCw className={`w-3.5 h-3.5 text-[#F59E0B] ${reloadingBot ? 'animate-spin' : ''}`} />
+                  <span>{reloadingBot ? 'Đang nạp Cogs...' : 'Hot-Reload Cogs'}</span>
+                </span>
+                <span className="text-[10px] text-[#B9B1CA]">22 Cogs</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleFullSystemSync}
+                disabled={syncingSystem}
+                className="min-h-11 px-3 rounded-lg bg-[#14101F] hover:bg-[#1E1B2B] border border-[#32244d] text-xs font-medium text-[#E2E2E2] flex items-center justify-between gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Cloud className="w-3.5 h-3.5 text-[#3FC07A]" />
+                  <span>{syncingSystem ? 'Đang đồng bộ...' : 'Đồng bộ Kho đề chờ'}</span>
+                </span>
+                <span className="text-[10px] font-mono text-[#3FC07A] tabular-nums">Turso ↔ Bot</span>
+              </button>
             </div>
-
-            {/* Quick Command Deck */}
-            <div className="p-3.5 rounded-xl bg-[#0B0911] ring-1 ring-[#1E1B2B] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white">Lệnh thực thi nhanh</span>
-                <span className="text-[11px] text-[#C6F24E] tabular-nums">1-Click</span>
+            <div className="space-y-2 rounded-lg border border-[#221a35] bg-[#0D0A14] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[#B9B1CA]">Kho Đề Discord (#1556682296235393034)</span>
+                <span className="font-semibold font-mono text-[#3FC07A] tabular-nums">
+                  {tursoStats
+                    ? `${(tursoStats.totalBytes / (1024 * 1024)).toFixed(1)} MB / ∞ Vô hạn`
+                    : '∞ Vô hạn'}
+                </span>
               </div>
-              <div className="grid grid-cols-1 gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleAlignRoles}
-                  disabled={aligningRoles}
-                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-[#C6F24E]" />
-                    <span>{aligningRoles ? 'Đang căn chỉnh...' : 'Căn chỉnh thứ bậc Role'}</span>
-                  </span>
-                  <span className="text-[10px] text-[#949494]">Chuẩn hóa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRefreshDiscordPanels('all')}
-                  disabled={refreshingPanels}
-                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    <span>{refreshingPanels ? 'Đang làm mới...' : 'Làm mới Panel Discord'}</span>
-                  </span>
-                  <span className="text-[10px] text-[#949494]">3 kênh</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleHotReload}
-                  disabled={reloadingBot}
-                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <RefreshCw className={`w-3.5 h-3.5 text-[#F59E0B] ${reloadingBot ? 'animate-spin' : ''}`} />
-                    <span>{reloadingBot ? 'Đang nạp Cogs...' : 'Hot-Reload Cogs'}</span>
-                  </span>
-                  <span className="text-[10px] text-[#949494]">22 Cogs</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleFullSystemSync}
-                  disabled={syncingSystem}
-                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <Cloud className="w-3.5 h-3.5 text-[#3FC07A]" />
-                    <span>{syncingSystem ? 'Đang đồng bộ...' : 'Đồng bộ Kho đề chờ'}</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-[#3FC07A] tabular-nums">
-                    Turso ↔ Bot
-                  </span>
-                </button>
+              <div className="h-1.5 w-full rounded-full bg-[#1E1B2B] overflow-hidden">
+                <div className="h-full bg-[#3FC07A]" style={{ width: '100%' }} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#B9B1CA] tabular-nums">
+                <span>{uniqueDocsCount} đề độc bản · {duplicateDocsCount} bản trùng</span>
+                <span className="font-mono">
+                  Cầu nối: {botOnline ? 'Active' : 'Cloud'}
+                  {botBridgeStatus?.web_handshake_count ? ` · ${botBridgeStatus.web_handshake_count} nhịp` : ''}
+                </span>
               </div>
             </div>
           </div>
+        </details>
 
-          {/* Infrastructure Telemetry Footer Card */}
-          <div className="p-3.5 rounded-xl bg-[#0B0911] ring-1 ring-[#1E1B2B] space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[#949494]">Kho Đề Discord (#1556682296235393034)</span>
-              <span className="font-semibold text-[#3FC07A] tabular-nums">
-                {tursoStats
-                  ? `${(tursoStats.totalBytes / (1024 * 1024)).toFixed(1)} MB / ∞ Vô hạn`
-                  : '∞ Vô hạn'}
-              </span>
-            </div>
-            <div className="h-1.5 w-full rounded-full bg-[#1E1B2B] overflow-hidden">
-              <div className="h-full bg-[#3FC07A]" style={{ width: '100%' }} />
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-[#949494] tabular-nums">
-              <span>{uniqueDocsCount} đề độc bản</span>
-              <span>{duplicateDocsCount} bản trùng</span>
-            </div>
-          </div>
-        </aside>
-
-        {/* RIGHT ACTIVE WORKSPACE */}
-        <main className="lg:col-span-9 bg-[#0B0911] p-5 lg:p-6 space-y-5 min-w-0">
-          {/* Unified 6-Card KPI Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px bg-[#1E1B2B] ring-1 ring-[#1E1B2B] rounded-xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => switchTab('roles')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'roles' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'roles' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Hệ thống Role</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">{roles.length}</div>
-              <div className="text-[11px] text-[#C6F24E] mt-0.5 tabular-nums">
-                {assignableRoles.length} role cấp phát
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchTab('members')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'members' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'members' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Thành viên</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">{members.length}</div>
-              <div
-                className={`text-[11px] mt-0.5 tabular-nums ${
-                  bans.length > 0 ? 'text-[#E5566F]' : 'text-[#38BDF8]'
+        {/* ================= UNIFIED STICKY 6-CARD KPI TAB BAR ================= */}
+        <div
+          ref={adminNavRef}
+          role="tablist"
+          aria-label="Phân hệ quản trị"
+          className="sticky top-0 z-20 flex min-w-0 max-w-full snap-x gap-2 overflow-x-auto overscroll-x-contain rounded-xl border border-[#221a35] bg-[#0D0A14]/95 backdrop-blur-md p-1.5 xl:grid xl:grid-cols-6"
+          onKeyDown={(e) => {
+            const index = navTabs.findIndex((t) => t.id === activeTab);
+            const count = navTabs.length;
+            const next =
+              e.key === 'ArrowRight' ? (index + 1) % count :
+              e.key === 'ArrowLeft' ? (index + count - 1) % count :
+              e.key === 'Home' ? 0 :
+              e.key === 'End' ? count - 1 : -1;
+            if (next < 0) return;
+            e.preventDefault();
+            const target = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next];
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            switchTab(navTabs[next].id);
+          }}
+        >
+          {navTabs.map((t) => {
+            const selected = activeTab === t.id;
+            const metric = adminMetrics[t.id];
+            return (
+              <button
+                key={t.id}
+                id={`${adminId}-tab-${t.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`${adminId}-panel`}
+                tabIndex={selected ? 0 : -1}
+                title={t.label}
+                onClick={(e) => {
+                  switchTab(t.id);
+                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }}
+                className={`relative min-h-11 w-[136px] shrink-0 snap-start cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB8E6] xl:w-auto xl:min-w-0 ${
+                  selected
+                    ? 'border-[#98528A] bg-[#2B1626] text-white'
+                    : 'border-[#32244d] bg-[#14101F] text-[#CBC2DB] hover:border-[#70558D] hover:text-white'
                 }`}
               >
-                {bans.length > 0 ? `${bans.length} tài khoản cấm` : '0 tài khoản cấm'}
-              </div>
-            </button>
+                <span className="flex items-center gap-2 text-xs font-semibold">
+                  <span aria-hidden="true" className={selected ? 'text-[#FFB8E6]' : 'text-[#C4A6FF]'}>
+                    {t.icon}
+                  </span>
+                  <span className="truncate">{metric.label}</span>
+                </span>
+                <span className="mt-1 block font-mono text-base font-bold tabular-nums text-white">
+                  {metric.value}
+                </span>
+                <span className="mt-0.5 hidden text-[11px] leading-4 text-[#C7BED6] sm:block truncate">
+                  {metric.detail}
+                </span>
+                {selected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-[#FF83C6]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-            <button
-              type="button"
-              onClick={() => switchTab('documents')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'documents' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'documents' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Kho đề thi</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">{docs.length}</div>
-              <div
-                className={`text-[11px] mt-0.5 tabular-nums ${
-                  duplicateDocsCount > 0 ? 'text-[#F59E0B]' : 'text-[#3FC07A]'
-                }`}
-              >
-                {duplicateDocsCount > 0
-                  ? `${duplicateDocsCount} bản trùng lặp`
-                  : `${uniqueDocsCount} đề độc bản`}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchTab('channels')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'channels' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'channels' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Kênh máy chủ</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">{channels.length}</div>
-              <div className="text-[11px] text-[#F59E0B] mt-0.5 tabular-nums">
-                {privateChannelsCount} riêng tư · {Math.max(0, channels.length - privateChannelsCount)} mở
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchTab('config')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'config' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'config' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Kho Lưu Trữ Đề</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">
-                {tursoStats ? `${(tursoStats.totalBytes / (1024 * 1024)).toFixed(1)} MB` : '0.0 MB'}
-              </div>
-              <div className="text-[11px] text-[#3FC07A] mt-0.5 tabular-nums">
-                #1556682296235393034 · ∞ Vô hạn
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchTab('logs')}
-              className={`p-3 text-left transition-colors cursor-pointer relative ${
-                activeTab === 'logs' ? 'bg-[#161421]' : 'bg-[#110F18] hover:bg-[#161421]/60'
-              }`}
-            >
-              {activeTab === 'logs' && (
-                <span className="absolute inset-x-0 top-0 h-[2px] bg-[#C6F24E]" />
-              )}
-              <div className="text-[11px] text-[#949494]">Cầu nối Bot ↔ Web</div>
-              <div className="text-xl font-bold text-white mt-0.5 tabular-nums">
-                {botOnline ? 'Active' : 'Cloud'}
-              </div>
-              <div className="text-[11px] text-[#3FC07A] mt-0.5 tabular-nums">
-                {botBridgeStatus?.web_handshake_count
-                  ? `${botBridgeStatus.web_handshake_count} nhịp cầu nối`
-                  : 'Đã kết nối'}
-              </div>
-            </button>
-          </div>
-
-          {/* Active Module Header Bar */}
-          <div className="p-4 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="w-9 h-9 rounded-lg bg-[#1B2214] text-[#C6F24E] ring-1 ring-[#2E3B1E] flex items-center justify-center shrink-0">
+        {/* ================= ACTIVE TAB PANEL ================= */}
+        <section
+          role="tabpanel"
+          id={`${adminId}-panel`}
+          aria-labelledby={`${adminId}-tab-${activeTab}`}
+          aria-busy={isPendingTab}
+          tabIndex={0}
+          className="hh-hub-surface min-w-0 space-y-4 p-4 sm:p-5 max-sm:[&_button]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input[type=text]]:min-h-11"
+        >
+          <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[#32244d] pb-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#493064] bg-[#241735] text-[#D7BCFF]">
                 {activeModuleMeta.icon}
               </span>
-              <div>
-                <h2 className="text-base font-bold text-white">{activeModuleMeta.label}</h2>
-                <p className="text-xs text-[#949494]">{activeModuleMeta.subtitle}</p>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold tracking-tight text-white sm:text-lg">
+                  {activeModuleMeta.label}
+                </h2>
+                <p className="text-xs leading-5 text-[#B9B1CA]">
+                  {activeModuleMeta.subtitle}
+                </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[#949494] tabular-nums">
-              <span>
-                Đang hiển thị: {filteredRoles.length} role · {filteredMembers.length} thành viên · {filteredDocs.length} đề
-              </span>
-            </div>
-          </div>
+            <span className="rounded-md border border-[#32244d] bg-[#14101F] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[#E1CAFF]">
+              {adminMetrics[activeTab].summary}
+            </span>
+          </header>
 
           {/* Status Feedback Banner */}
           {statusMsg && (
             <div
-              role="status"
-              className={`p-3.5 rounded-xl ring-1 flex items-center justify-between gap-3 ${
+              role={statusMsg.type === 'success' ? 'status' : 'alert'}
+              className={`flex min-w-0 items-center justify-between gap-2 rounded-xl p-3 ring-1 ${
                 statusMsg.type === 'success'
                   ? 'bg-[#13261C] ring-[#23422D] text-[#3FC07A]'
-                  : 'bg-[#2C1620] ring-[#4C2233] text-[#E5566F]'
+                  : 'bg-[#2C1620] ring-[#713346] text-[#FFA7BA]'
               }`}
             >
-              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+              <div className="flex min-w-0 items-center gap-2.5 text-xs font-medium [overflow-wrap:anywhere] sm:text-sm">
                 {statusMsg.type === 'success' ? (
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                 ) : (
@@ -2121,8 +2125,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <span>{statusMsg.text}</span>
               </div>
               <button
+                type="button"
                 onClick={() => setStatusMsg(null)}
-                className="p-1 rounded-lg hover:bg-[#1E1B2B] text-[#B4B4B4] hover:text-white cursor-pointer"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#CBC2DB] hover:bg-[#241735] hover:text-white"
                 aria-label="Đóng thông báo"
               >
                 <X className="w-4 h-4" />
@@ -2323,13 +2328,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   {/* Role List */}
                   <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
                     {loadingRoles ? (
-                      <div className="py-12 text-center text-xs text-[#949494]">
-                        Đang đồng bộ danh sách Role từ máy chủ Discord...
-                      </div>
+                      <AdminListState loading>Đang đồng bộ danh sách Role từ Discord…</AdminListState>
                     ) : filteredRoles.length === 0 ? (
-                      <div className="py-12 text-center text-xs text-[#949494]">
-                        Không có Role nào khớp với bộ lọc hiện tại.
-                      </div>
+                      <AdminListState>Không có Role nào khớp với bộ lọc hiện tại.</AdminListState>
                     ) : (
                       filteredRoles.map((role) => {
                         const tierInfo = TIER_META[role.tier] || TIER_META.other;
@@ -2399,9 +2400,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                 <>
                                   <button
                                     type="button"
+                                    disabled={submitting}
                                     onClick={() => handleQuickPatchRole(role.id, { hoist: !role.hoist })}
                                     title="Bật/tắt hiển thị tách nhóm trên thanh bên phải Discord (Hoist)"
-                                    className={`px-3 py-1.5 rounded-md text-[11px] font-semibold ring-1 transition cursor-pointer ${
+                                    className={`px-3 py-1.5 rounded-md text-[11px] font-semibold ring-1 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
                                       role.hoist
                                         ? 'bg-[#13261C] text-[#3FC07A] ring-[#23422D]'
                                         : 'bg-[#0B0911] text-[#949494] ring-[#262235] hover:text-white'
@@ -2411,17 +2413,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={submitting}
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'up' })}
                                     title="Đẩy Role lên cao hơn 1 bậc"
-                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   >
                                     <ChevronUp className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={submitting}
                                     onClick={() => handleQuickPatchRole(role.id, { direction: 'down' })}
                                     title="Hạ Role xuống thấp hơn 1 bậc"
-                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white cursor-pointer"
+                                    className="p-2.5 sm:p-1.5 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-[#B4B4B4] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   >
                                     <ChevronDown className="w-3.5 h-3.5" />
                                   </button>
@@ -2430,6 +2434,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                               {role.editable && (
                                 <button
                                   type="button"
+                                  disabled={submitting}
                                   onClick={() => {
                                     setEditingRole(role);
                                     setEditRoleName(role.name);
@@ -2438,7 +2443,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                                     setEditRoleMentionable(role.mentionable);
                                     setEditRolePermPreset('');
                                   }}
-                                  className="px-2.5 py-1 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] text-[#E2E2E2] ring-1 ring-[#262235] text-xs font-medium flex items-center gap-1 transition cursor-pointer"
+                                  className="px-2.5 py-1 rounded-md bg-[#0B0911] hover:bg-[#1E1B2B] text-[#E2E2E2] ring-1 ring-[#262235] text-xs font-medium flex items-center gap-1 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                   <Edit3 className="w-3 h-3" />
                                   <span>Sửa</span>
@@ -2447,8 +2452,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                               {!role.is_default && !role.managed && role.editable && (
                                 <button
                                   type="button"
+                                  disabled={submitting}
                                   onClick={() => handleDeleteRole(role)}
-                                  className="p-2.5 sm:p-1.5 rounded-md bg-[#2C1620] hover:bg-[#3D1D2B] text-[#FDA4AF] ring-1 ring-[#4C2233] transition cursor-pointer"
+                                  className="p-2.5 sm:p-1.5 rounded-md bg-[#2C1620] hover:bg-[#3D1D2B] text-[#FDA4AF] ring-1 ring-[#4C2233] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   title="Xóa Role"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2525,13 +2531,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   {/* Member Cards */}
                   <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
                     {loadingMembers ? (
-                      <div className="py-12 text-center text-xs text-[#949494]">
-                        Đang tải danh sách thành viên máy chủ...
-                      </div>
+                      <AdminListState loading>Đang tải danh sách thành viên…</AdminListState>
                     ) : filteredMembers.length === 0 ? (
-                      <div className="py-12 text-center text-xs text-[#949494]">
-                        Không tìm thấy thành viên nào phù hợp.
-                      </div>
+                      <AdminListState>Không tìm thấy thành viên nào phù hợp.</AdminListState>
                     ) : (
                       filteredMembers.map((m) => {
                         const isSelected = targetUserId === m.user_id;
@@ -2756,7 +2758,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         type="button"
                         disabled={submitting}
                         onClick={() => handleModAction('ban', { delete_message_days: deleteMsgDays })}
-                        className="h-9 px-3 rounded-lg bg-[#E5566F] hover:bg-[#F0657D] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        className="h-9 px-3 rounded-lg bg-[#9F1239] hover:bg-[#881337] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                       >
                         <Ban className="w-4 h-4" />
                         <span>Ban vĩnh viễn</span>
@@ -2782,9 +2784,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     </div>
                     <div className="space-y-2 max-h-56 overflow-y-auto">
                       {bans.length === 0 ? (
-                        <div className="py-6 text-center text-xs text-[#949494]">
-                          Hiện không có tài khoản nào trong danh sách cấm.
-                        </div>
+                        <AdminListState loading={loadingBans}>
+                          {loadingBans ? 'Đang tải danh sách tài khoản bị cấm…' : 'Hiện không có tài khoản nào trong danh sách cấm.'}
+                        </AdminListState>
                       ) : (
                         bans.map((b) => (
                           <div
@@ -2837,6 +2839,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       <button
                         type="button"
                         onClick={() => {
+                          setDocSearch('');
+                          setDocSubjectFilter('ALL');
+                          setDocLevelFilter('ALL');
+                          setDocTrackFilter('ALL');
                           setDocStatusFilter('DUPLICATE');
                           setDocPage(1);
                           setSelectedDocIds(
@@ -2862,6 +2868,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             body: JSON.stringify({ source: 'admin_hub' }),
                           });
                           const data = await res.json().catch(() => ({}));
+                          if (!res.ok || data.success === false) {
+                            showFeedback('error', data.error || data.message || `Yêu cầu thất bại (HTTP ${res.status})`);
+                            return;
+                          }
                           showFeedback(
                             'success',
                             data.message || `Đã chạy chu kỳ 45s quét các đề đã tổng hợp (${data.verified_docs || 0}/${data.total_docs || docs.length} đề chuẩn hóa)!`
@@ -2886,6 +2896,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             headers: getAuthHeaders(),
                           });
                           const data = await res.json().catch(() => ({}));
+                          if (!res.ok || data.success === false) {
+                            showFeedback('error', data.error || data.message || `Yêu cầu thất bại (HTTP ${res.status})`);
+                            return;
+                          }
                           showFeedback(
                             'success',
                             data.message || 'Đã đồng bộ Kho Đề giữa Turso Cloud và Discord Bot!'
@@ -2919,13 +2933,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       onClick={() => {
                         setDocStatusFilter(st.id);
+                        setSelectedDocIds(new Set());
                         setDocPage(1);
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium ring-1 transition cursor-pointer tabular-nums ${
-                        docStatusFilter === st.id
-                          ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
-                          : 'bg-[#110F18] text-[#949494] ring-[#1E1B2B] hover:text-white'
-                      }`}
+                      aria-pressed={docStatusFilter === st.id}
+                      data-active={docStatusFilter === st.id}
+                      className="hh-hub-chip whitespace-nowrap tabular-nums"
                     >
                       {st.label}
                     </button>
@@ -2945,6 +2958,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     value={docSearch}
                     onChange={(e) => {
                       setDocSearch(e.target.value);
+                      setSelectedDocIds(new Set());
                       setDocPage(1);
                     }}
                     placeholder="Tìm tiêu đề, ID, trường, mô tả..."
@@ -2955,6 +2969,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   value={docSubjectFilter}
                   onChange={(e) => {
                     setDocSubjectFilter(e.target.value);
+                    setSelectedDocIds(new Set());
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo môn học"
@@ -2971,6 +2986,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   value={docLevelFilter}
                   onChange={(e) => {
                     setDocLevelFilter(e.target.value);
+                    setSelectedDocIds(new Set());
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo khối lớp"
@@ -2987,6 +3003,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   value={docTrackFilter}
                   onChange={(e) => {
                     setDocTrackFilter(e.target.value);
+                    setSelectedDocIds(new Set());
                     setDocPage(1);
                   }}
                   aria-label="Lọc theo phân ban đề thi"
@@ -3066,9 +3083,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     </select>
                     <button
                       type="button"
-                      disabled={submitting || bulkScanningDocs}
+                      disabled={submitting || bulkScanningDocs || scanningDocId !== null || archivingId !== null}
                       onClick={handleBulkScanDocs}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] text-[#FCD34D] ring-1 ring-[#45341B] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] text-[#FCD34D] ring-1 ring-[#45341B] text-xs font-semibold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer tabular-nums"
                       title="Quét tự động nội dung & chuẩn hóa nhãn phân loại cho các đề đang chọn"
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${bulkScanningDocs ? 'animate-spin' : ''}`} />
@@ -3080,18 +3097,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     </button>
                     <button
                       type="button"
-                      disabled={submitting}
+                      disabled={submitting || bulkScanningDocs || scanningDocId !== null || archivingId !== null}
                       onClick={() => handleBulkDocsAction('update')}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#3FC07A] hover:bg-[#4CD088] text-[#0B0911] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#3FC07A] hover:bg-[#4CD088] text-[#0B0911] text-xs font-semibold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer tabular-nums"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Áp dụng ({selectedDocIds.size})</span>
                     </button>
                     <button
                       type="button"
-                      disabled={submitting}
+                      disabled={submitting || bulkScanningDocs || scanningDocId !== null || archivingId !== null}
                       onClick={() => handleBulkDocsAction('delete')}
-                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#E5566F] hover:bg-[#F0657D] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#9F1239] hover:bg-[#881337] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer tabular-nums"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Xóa ({selectedDocIds.size})</span>
@@ -3103,13 +3120,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               {/* Documents List (Paginated for 60fps DOM performance) */}
               <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
                 {loadingDocs ? (
-                  <div className="py-12 text-center text-xs text-[#949494]">
-                    Đang tải danh sách đề thi trong kho lưu trữ...
-                  </div>
+                  <AdminListState loading>Đang tải kho đề…</AdminListState>
                 ) : paginatedDocs.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-[#949494]">
-                    Không có đề thi nào khớp với bộ lọc hiện tại.
-                  </div>
+                  <AdminListState>Không có đề thi nào phù hợp với bộ lọc.</AdminListState>
                 ) : (
                   paginatedDocs.map((doc) => {
                     const checked = selectedDocIds.has(doc.id);
@@ -3141,7 +3154,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                               <span className="px-2 py-0.5 text-[10px] font-mono tabular-nums font-semibold rounded bg-[#0B0911] text-[#C6F24E] ring-1 ring-[#262235]">
                                 #{doc.id}
                               </span>
-                              <span className="font-semibold text-sm text-white">{doc.title}</span>
+                              <span className="font-semibold text-sm text-white min-w-0 [overflow-wrap:anywhere]">{doc.title}</span>
                               <span className="px-2 py-0.5 text-[10px] font-medium rounded bg-[#142234] text-[#38BDF8] ring-1 ring-[#233B59]">
                                 {doc.subject}
                               </span>
@@ -3166,7 +3179,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                               <p className="text-xs text-[#3FC07A] line-clamp-2">{doc.notes}</p>
                             )}
                             <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#949494] tabular-nums">
-                              <span>Tệp: {doc.file_name}</span>
+                              <span className="min-w-0 [overflow-wrap:anywhere]">Tệp: {doc.file_name}</span>
                               <span>· {formatBytes(doc.file_size_bytes)}</span>
                               {doc.school_or_department && <span>· Trường/Sở: {doc.school_or_department}</span>}
                               {doc.academic_year && <span>· Năm học: {doc.academic_year}</span>}
@@ -3427,7 +3440,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       placeholder="Nội dung thông báo (hỗ trợ Markdown Discord)..."
                       className="w-full px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs text-white"
                     />
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {['#C6F24E', '#F59E0B', '#10B981', '#EF4444', '#06B6D4'].map((c) => (
                           <button
@@ -3507,6 +3520,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   </div>
 
                   <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
+                    {filteredChannels.length === 0 && (
+                      <AdminListState loading={loadingChannels}>
+                        {loadingChannels ? 'Đang tải danh sách kênh…' : 'Không tìm thấy kênh phù hợp.'}
+                      </AdminListState>
+                    )}
                     {filteredChannels.map((ch) => (
                       <div
                         key={ch.channel_id}
@@ -3658,7 +3676,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       className="p-3.5 rounded-xl bg-[#0B0911] ring-1 ring-[#262235] flex flex-col justify-between gap-2"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#C6F24E]">{repo.label}</span>
                           <span className="px-2 py-0.5 rounded bg-[#13261C] text-[#3FC07A] ring-1 ring-[#23422D] text-[10px] font-mono tabular-nums">
                             #{repo.hash}
@@ -3756,29 +3774,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       value={customUrlInput}
                       onChange={(e) => setCustomUrlInput(e.target.value)}
                       placeholder="Để trống để dùng Vercel Cloud Bridge mặc định"
-                      className="flex-1 px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs font-mono tabular-nums text-white"
+                      className="flex-1 min-w-0 px-3.5 py-2 bg-[#0B0911] ring-1 ring-[#262235] rounded-lg text-xs font-mono tabular-nums text-white"
                     />
                     <button
                       onClick={() => handleSaveApiEndpoint(customUrlInput)}
                       disabled={testingUrl}
-                      className="h-9 px-4 rounded-lg bg-[#38BDF8] hover:bg-[#52C7FA] text-[#0B0911] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-4 shrink-0 rounded-lg bg-[#38BDF8] hover:bg-[#52C7FA] disabled:opacity-50 text-[#0B0911] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Save className="w-3.5 h-3.5" />
-                      <span>Lưu</span>
+                      <span>{testingUrl ? 'Đang kiểm tra…' : 'Lưu'}</span>
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
+                      disabled={testingUrl}
                       onClick={() => handleSaveApiEndpoint(DEFAULT_TUNNEL_URL)}
-                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] disabled:opacity-50 ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                     >
                       Vercel Cloud Bridge (Mặc định)
                     </button>
                     <button
                       type="button"
+                      disabled={testingUrl}
                       onClick={() => handleSaveApiEndpoint(LOCAL_API_URL)}
-                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] disabled:opacity-50 ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                     >
                       Localhost (127.0.0.1:8080)
                     </button>
@@ -4021,7 +4041,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               {logSubView === 'console' ? (
                 <pre className="bg-[#08070C] ring-1 ring-[#1E1B2B] rounded-xl p-4 font-mono text-[11px] leading-relaxed max-h-[540px] overflow-y-auto space-y-1 whitespace-pre-wrap">
                   {filteredLogLines.length === 0 ? (
-                    <div className="py-12 text-center text-[#949494]">Không có dòng log nào.</div>
+                    <AdminListState loading={loadingLogs}>
+                      {loadingLogs ? 'Đang tải nhật ký…' : 'Không có dòng log nào.'}
+                    </AdminListState>
                   ) : (
                     filteredLogLines.map((ln, idx) => {
                       const isErr = ln.includes('[ERROR');
@@ -4042,16 +4064,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               ) : (
                 <div className="space-y-2 max-h-[540px] overflow-y-auto">
                   {auditEntries.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-[#949494]">
-                      Chưa có bản ghi kiểm toán nào.
-                    </div>
+                    <AdminListState loading={loadingAudit}>
+                      {loadingAudit ? 'Đang tải kiểm toán…' : 'Chưa có bản ghi kiểm toán nào.'}
+                    </AdminListState>
                   ) : (
                     auditEntries.map((en) => (
                       <div
                         key={en.id}
                         className="p-3.5 rounded-xl bg-[#110F18] ring-1 ring-[#1E1B2B] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                       >
-                        <div>
+                        <div className="min-w-0 [overflow-wrap:anywhere]">
                           <span className="font-semibold text-[#FCD34D]">{en.action}</span> · Thực hiện bởi{' '}
                           <span className="font-semibold text-white">{en.actor}</span> → Mục tiêu:{' '}
                           <span className="text-[#38BDF8]">{en.target}</span>
@@ -4067,7 +4089,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
               )}
             </div>
           )}
-        </main>
+        </section>
       </div>
 
       {/* ================= MODAL 1: EDIT ROLE (100% OPTIONS) ================= */}
