@@ -94,7 +94,7 @@ body {
   }
   .hh-skip:focus { top: 12px; }
 
-  :where(.hh-main, .hh-header, .hh-footer, .hh-rail) :focus-visible {
+  :where(.hh-main, .hh-hub-main, .hh-header, .hh-footer, .hh-rail, [role='dialog']) :focus-visible {
     outline: 2px solid var(--hh-petal);
     outline-offset: 3px;
     border-radius: 8px;
@@ -1762,6 +1762,9 @@ body {
     border-color: #2d2840;
   }
   .hh-hub-chip:active { transform: scale(0.98); }
+  @media (max-width: 639px) {
+    .hh-hub-chip { min-height: 44px; }
+  }
   .hh-hub-chip[data-active='true'] {
     color: #ffffff;
     font-weight: 700;
@@ -2042,5 +2045,18 @@ body {
     padding: 16px 24px;
     border-top: 1px solid var(--hh-line);
     background: var(--hh-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-menu-icon svg,
+  .hh-scroll-cue-icon,
+  .hh-btn-spinner,
+  .hh-motion .hh-swap,
+  .hh-feedback {
+    animation: none !important;
+  }
+  .hh-hub-chip {
+    transition: none !important;
   }
 }

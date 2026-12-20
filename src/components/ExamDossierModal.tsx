@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   Download,
@@ -35,13 +35,19 @@ import {
   ParsedExamQuestion,
   parseQuestionsFromRawTextClient,
   requestAiTutorGuidance,
+  fetchSrsCardsTurso,
+  upsertSrsCardsTurso,
 } from '../utils/tursoClient';
 import {
   gradeMoet2025Exam,
   MoetExamGradeResult,
   saveSrsMistakeCard,
   getSrsMistakeCards,
+  mergeSrsCards,
+  persistSrsCards,
+  SrsMistakeCard,
 } from '../utils/moetScoring';
+import { getStoredDiscordUser } from '../utils/discordAuth';
 import { API_FETCH_HEADERS } from '../utils/apiConfig';
 
 export type DossierModalTab = 'overview' | 'pdf_reader' | 'practice_room' | 'quorum_dossier';
@@ -103,60 +109,94 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
     Record<number, { mode: 'hint' | 'explain'; text: string; loading: boolean }>
   >({});
   const [savedSrsIds, setSavedSrsIds] = useState<Record<string, boolean>>({});
+  const hydratedDocIdRef = useRef<number | null>(null);
+  const submitLockRef = useRef(false);
+  const modalBoxRef = useRef<HTMLDivElement>(null);
 
-  // Đồng bộ initialTab khi mở modal
+  // Đồng bộ initialTab & khôi phục nháp theo doc.id (tránh ghi đè nháp đề khác)
   useEffect(() => {
-    if (isOpen && doc) {
-      setModalTab(initialTab);
-      const defaultP1 =
-        doc.moet_part1_count && doc.moet_part1_count > 0
-          ? doc.moet_part1_count
-          : doc.question_count && doc.question_count > 0 && doc.question_count <= 50
-          ? doc.question_count
-          : 12;
-      setPart1Count(defaultP1);
-      setExamSubmitted(false);
-      setExamScoreSummary('');
-      setMoetGradeResult(null);
-      setAiTutorResponses({});
+    if (!isOpen || !doc) {
+      hydratedDocIdRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    hydratedDocIdRef.current = null;
+    submitLockRef.current = false;
+    setModalTab(initialTab);
+    const defaultP1 =
+      doc.moet_part1_count && doc.moet_part1_count > 0
+        ? doc.moet_part1_count
+        : doc.question_count && doc.question_count > 0 && doc.question_count <= 50
+        ? doc.question_count
+        : 12;
+    setPart1Count(defaultP1);
+    setExamSubmitted(false);
+    setExamScoreSummary('');
+    setMoetGradeResult(null);
+    setAiTutorResponses({});
+    setExamTimerRunning(false);
+    setRawExamText('');
+    setParsedQuestions([]);
+    setDetectedAnswerKeys({});
+    setBase64PdfUrl(null);
 
-      // Nạp trạng thái các câu đã lưu trong Sổ tay SRS
-      const existingSrs = getSrsMistakeCards();
-      const srsMap: Record<string, boolean> = {};
-      for (const c of existingSrs) {
-        if (c.docId === doc.id) {
-          srsMap[`${doc.id}_q${c.questionNum}`] = true;
-        }
+    const buildSrsMap = (cards: SrsMistakeCard[]) => {
+      const m: Record<string, boolean> = {};
+      for (const c of cards) {
+        if (c.docId === doc.id) m[`${doc.id}_q${c.questionNum}`] = true;
       }
-      setSavedSrsIds(srsMap);
+      return m;
+    };
 
-      // Khôi phục bài làm nháp từ localStorage nếu có
-      try {
-        const savedDraft = localStorage.getItem(`orbit_exam_draft_${doc.id}`);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          if (parsed.mcq) setMcqAnswers(parsed.mcq);
-          else setMcqAnswers({});
-          if (parsed.tf) setTfAnswers(parsed.tf);
-          else setTfAnswers({});
-          if (parsed.short) setShortAnswers(parsed.short);
-          else setShortAnswers({});
+    // Nạp trạng thái SRS local ngay lập tức
+    setSavedSrsIds(buildSrsMap(getSrsMistakeCards()));
+
+    // Đồng bộ SRS đa thiết bị (chạy nền, bỏ qua nếu modal đóng / đổi tài khoản)
+    const activeUserId = getStoredDiscordUser()?.id || null;
+    if (activeUserId) {
+      void fetchSrsCardsTurso().then((remote) => {
+        if (cancelled || !remote || getStoredDiscordUser()?.id !== activeUserId) return;
+        const { merged, toPush } = mergeSrsCards(getSrsMistakeCards(), remote);
+        persistSrsCards(merged);
+        setSavedSrsIds(buildSrsMap(merged));
+        if (toPush.length > 0) void upsertSrsCardsTurso(toPush);
+      });
+    }
+
+    // Khôi phục bài làm nháp + thời gian còn lại từ localStorage nếu có
+    try {
+      const savedDraft = localStorage.getItem(`orbit_exam_draft_${doc.id}`);
+      if (savedDraft) {
+        const parsed = JSON.parse(savedDraft);
+        setMcqAnswers(parsed.mcq || {});
+        setTfAnswers(parsed.tf || {});
+        setShortAnswers(parsed.short || {});
+        if (Number.isFinite(Number(parsed.secondsLeft)) && Number(parsed.secondsLeft) >= 0) {
+          setExamSecondsLeft(Number(parsed.secondsLeft));
         } else {
-          setMcqAnswers({});
-          setTfAnswers({});
-          setShortAnswers({});
+          setExamSecondsLeft(examDurationMin * 60);
         }
-      } catch {
+      } else {
         setMcqAnswers({});
         setTfAnswers({});
         setShortAnswers({});
+        setExamSecondsLeft(examDurationMin * 60);
       }
+    } catch {
+      setMcqAnswers({});
+      setTfAnswers({});
+      setShortAnswers({});
+      setExamSecondsLeft(examDurationMin * 60);
     }
+    hydratedDocIdRef.current = doc.id;
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, doc, initialTab]);
 
-  // Tự động lưu nháp phiếu trả lời
+  // Tự động lưu nháp phiếu trả lời + thời gian còn lại (chỉ sau khi đã khôi phục xong đúng doc.id)
   useEffect(() => {
-    if (!doc) return;
+    if (!isOpen || !doc || hydratedDocIdRef.current !== doc.id) return;
     try {
       if (
         Object.keys(mcqAnswers).length > 0 ||
@@ -165,17 +205,22 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       ) {
         localStorage.setItem(
           `orbit_exam_draft_${doc.id}`,
-          JSON.stringify({ mcq: mcqAnswers, tf: tfAnswers, short: shortAnswers })
+          JSON.stringify({
+            mcq: mcqAnswers,
+            tf: tfAnswers,
+            short: shortAnswers,
+            secondsLeft: examSecondsLeft,
+          })
         );
       }
     } catch {
       /* ignore */
     }
-  }, [doc, mcqAnswers, tfAnswers, shortAnswers]);
+  }, [isOpen, doc, mcqAnswers, tfAnswers, shortAnswers, examSecondsLeft]);
 
-  // Đồng hồ đếm ngược phòng thi
+  // Đồng hồ đếm ngược phòng thi (dừng ngay khi đóng modal)
   useEffect(() => {
-    if (!examTimerRunning) return;
+    if (!isOpen || !examTimerRunning) return;
     const t = window.setInterval(() => {
       setExamSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -187,7 +232,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       });
     }, 1000);
     return () => window.clearInterval(t);
-  }, [examTimerRunning, showInfo]);
+  }, [isOpen, examTimerRunning, showInfo]);
 
   // Nạp nội dung đề thi & câu hỏi bóc tách khi mở tab đọc đề hoặc phòng thi
   useEffect(() => {
@@ -272,18 +317,35 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !doc) return;
+    const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.__lenis?.stop();
 
+    const selector =
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !modalBoxRef.current) return;
+      const items = Array.from(modalBoxRef.current.querySelectorAll<HTMLElement>(selector));
+      if (items.length === 0) return;
+      if (e.shiftKey && document.activeElement === items[0]) {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!e.shiftKey && document.activeElement === items[items.length - 1]) {
+        e.preventDefault();
+        items[0].focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
       window.__lenis?.start();
+      prevActive?.focus();
     };
   }, [isOpen, doc, onClose]);
 
@@ -358,7 +420,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
     for (const opt of q.options) {
       optionsObj[opt.key] = opt.text;
     }
-    saveSrsMistakeCard({
+    const card = saveSrsMistakeCard({
       docId: doc.id,
       docTitle: doc.title || doc.file_name,
       subject: doc.subject || 'Tổng hợp',
@@ -368,6 +430,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       userAnswer: mcqAnswers[q.number] || '',
       correctAnswer: q.answer_key || detectedAnswerKeys[String(q.number)] || '',
     });
+    void upsertSrsCardsTurso([card]);
     setSavedSrsIds((prev) => ({ ...prev, [`${doc.id}_q${q.number}`]: true }));
     showSuccess(
       `Đã lưu ${q.label} vào Sổ tay Ôn tập Ngắt quãng (SRS 1-3-7-14-30 ngày)!`,
@@ -376,6 +439,8 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
   };
 
   const handleSubmitPracticeExam = () => {
+    if (submitLockRef.current || examSubmitted || isLoadingContent) return;
+    submitLockRef.current = true;
     setExamTimerRunning(false);
     const answeredPart1 = Object.values(mcqAnswers).filter(Boolean).length;
     const answeredPart2 = Object.values(tfAnswers).filter((v) => v !== null && v !== undefined).length;
@@ -392,16 +457,17 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
     });
     setMoetGradeResult(grade);
 
-    // Tự động lưu các câu làm sai vào Sổ tay Ôn tập Ngắt quãng (SRS)
+    // Tự động lưu các câu làm sai vào Sổ tay Ôn tập Ngắt quãng (SRS) + đồng bộ batch lên Turso
     if (grade.wrongPart1Numbers.length > 0) {
       const nextSrsMap = { ...savedSrsIds };
+      const newCards: SrsMistakeCard[] = [];
       for (const wrongQNum of grade.wrongPart1Numbers) {
         const parsedQ = parsedQuestions.find((pq) => pq.number === wrongQNum);
         const optionsObj: Record<string, string> = {};
         if (parsedQ) {
           for (const o of parsedQ.options) optionsObj[o.key] = o.text;
         }
-        saveSrsMistakeCard({
+        const saved = saveSrsMistakeCard({
           docId: doc.id,
           docTitle: doc.title || doc.file_name,
           subject: doc.subject || 'Tổng hợp',
@@ -411,19 +477,22 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
           userAnswer: mcqAnswers[wrongQNum] || '(Chưa chọn)',
           correctAnswer: detectedAnswerKeys[String(wrongQNum)] || '',
         });
+        newCards.push(saved);
         nextSrsMap[`${doc.id}_q${wrongQNum}`] = true;
       }
       setSavedSrsIds(nextSrsMap);
+      void upsertSrsCardsTurso(newCards);
     }
 
     const elapsedMinutes = Math.max(
       1,
-      Math.round((examDurationMin * 60 - examSecondsLeft) / 60) || 15
+      Math.round((examDurationMin * 60 - examSecondsLeft) / 60)
     );
 
+    const scoreLabel = grade.isPartialKey ? 'Điểm tạm (chưa đủ đáp án)' : 'Điểm chuẩn 2025';
     const summary =
       grade.evaluatedQuestionCount > 0
-        ? `Điểm chuẩn 2025: ${grade.totalScore10}/10 (${grade.rawEarnedPoints}/${grade.rawMaxPoints}đ gốc) • Đúng trọn vẹn ${grade.correctCount}/${grade.evaluatedQuestionCount} câu có đáp án (${elapsedMinutes} phút)`
+        ? `${scoreLabel}: ${grade.totalScore10}/10 (${grade.rawEarnedPoints}/${grade.rawMaxPoints}đ gốc) • Đúng trọn vẹn ${grade.correctCount}/${grade.evaluatedQuestionCount} câu có đáp án (${elapsedMinutes} phút)`
         : `Đã hoàn thành ${totalAnswered} mục trả lời trong ${elapsedMinutes} phút`;
 
     setExamSubmitted(true);
@@ -448,7 +517,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
             onClick={() => setReaderMode('pdf_frame')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
               readerMode === 'pdf_frame'
-                ? 'bg-[#FF3CA6] text-white shadow-sm'
+                ? 'bg-[#d61f79] text-white shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -480,6 +549,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                 onClick={() => setPdfZoom((z) => Math.max(60, z - 20))}
                 className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                 title="Thu nhỏ PDF"
+                aria-label="Thu nhỏ PDF"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -489,6 +559,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                 onClick={() => setPdfZoom((z) => Math.min(200, z + 20))}
                 className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                 title="Phóng to PDF"
+                aria-label="Phóng to PDF"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -502,13 +573,14 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                   value={searchInExam}
                   onChange={(e) => setSearchInExam(e.target.value)}
                   placeholder="Tìm câu hỏi / từ khóa..."
-                  className="h-7 pl-7 pr-2 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-400 w-36 sm:w-44"
+                  aria-label="Tìm câu hỏi hoặc từ khóa"
+                  className="h-9 sm:h-7 pl-7 pr-2 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-400 w-36 sm:w-44"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setTextFontSize((s) => Math.max(12, s - 1))}
-                className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer"
+                className="min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer"
                 title="Giảm cỡ chữ"
               >
                 A-
@@ -516,7 +588,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
               <button
                 type="button"
                 onClick={() => setTextFontSize((s) => Math.min(22, s + 1))}
-                className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer"
+                className="min-h-[36px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer"
                 title="Tăng cỡ chữ"
               >
                 A+
@@ -529,6 +601,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
             onClick={() => setIsFullscreen((f) => !f)}
             className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
             title={isFullscreen ? 'Thu gọn khung đọc' : 'Mở rộng toàn màn hình'}
+            aria-label={isFullscreen ? 'Thu gọn khung đọc' : 'Mở rộng toàn màn hình'}
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -703,7 +776,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                               <span
                                 className={`w-9 h-9 sm:w-6 sm:h-6 rounded-lg font-mono text-xs font-black flex items-center justify-center shrink-0 ${
                                   isChosen
-                                    ? 'bg-[#FF3CA6] text-white'
+                                    ? 'bg-[#d61f79] text-white'
                                     : 'bg-white/10 text-slate-300'
                                 }`}
                               >
@@ -806,6 +879,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={modalBoxRef}
         data-lenis-prevent
         className={`relative w-full ${
           isFullscreen
@@ -929,7 +1003,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
             onClick={() => setModalTab('pdf_reader')}
             className={`px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 ${
               modalTab === 'pdf_reader'
-                ? 'bg-[#FF3CA6] text-white shadow-md shadow-[#FF3CA6]/30'
+                ? 'bg-[#d61f79] text-white shadow-md shadow-[#FF3CA6]/30'
                 : 'text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/10'
             }`}
           >
@@ -1024,7 +1098,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setExamTimerRunning((r) => !r)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#FF3CA6] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#d61f79] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     {examTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     <span>{examTimerRunning ? 'Dừng' : 'Chạy'}</span>
@@ -1037,6 +1111,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                     }}
                     className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
                     title="Đặt lại đồng hồ"
+                    aria-label="Đặt lại đồng hồ"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -1131,19 +1206,20 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                               <button
                                 key={opt}
                                 type="button"
+                                disabled={examSubmitted}
                                 onClick={() =>
                                   setMcqAnswers((prev) => ({
                                     ...prev,
                                     [qNum]: prev[qNum] === opt ? '' : opt,
                                   }))
                                 }
-                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-md text-[11px] font-mono font-black transition-all cursor-pointer ${
+                                className={`w-9 h-9 sm:w-6 sm:h-6 rounded-md text-[11px] font-mono font-black transition-all cursor-pointer disabled:cursor-not-allowed ${
                                   isRight
                                     ? 'bg-emerald-500 text-black'
                                     : isWrong
                                     ? 'bg-rose-500 text-white'
                                     : active
-                                    ? 'bg-[#FF3CA6] text-white'
+                                    ? 'bg-[#d61f79] text-white'
                                     : 'bg-white/5 text-slate-400 hover:bg-white/15 hover:text-white'
                                 }`}
                               >
@@ -1179,13 +1255,14 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
+                                disabled={examSubmitted}
                                 onClick={() =>
                                   setTfAnswers((p) => ({
                                     ...p,
                                     [key]: p[key] === true ? null : true,
                                   }))
                                 }
-                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed ${
                                   val === true
                                     ? 'bg-emerald-500 text-black'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1195,13 +1272,14 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                               </button>
                               <button
                                 type="button"
+                                disabled={examSubmitted}
                                 onClick={() =>
                                   setTfAnswers((p) => ({
                                     ...p,
                                     [key]: p[key] === false ? null : false,
                                   }))
                                 }
-                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer ${
+                                className={`px-3 py-2 sm:px-2 sm:py-0.5 rounded font-bold cursor-pointer disabled:cursor-not-allowed ${
                                   val === false
                                     ? 'bg-rose-500 text-white'
                                     : 'bg-white/5 text-slate-400 hover:text-white'
@@ -1229,12 +1307,13 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                       <label className="text-[11px] font-mono text-slate-400">Câu {sIdx}</label>
                       <input
                         type="text"
+                        disabled={examSubmitted}
                         value={shortAnswers[sIdx] || ''}
                         onChange={(e) =>
                           setShortAnswers((p) => ({ ...p, [sIdx]: e.target.value }))
                         }
                         placeholder="Đáp số..."
-                        className="w-full h-8 px-2.5 rounded-lg bg-black/50 border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-[#FF3CA6]"
+                        className="w-full h-8 px-2.5 rounded-lg bg-black/50 border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-[#FF3CA6] disabled:opacity-60"
                       />
                     </div>
                   ))}
@@ -1246,10 +1325,15 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    submitLockRef.current = false;
                     setMcqAnswers({});
                     setTfAnswers({});
                     setShortAnswers({});
                     setExamSubmitted(false);
+                    setMoetGradeResult(null);
+                    setExamScoreSummary('');
+                    setExamTimerRunning(false);
+                    setExamSecondsLeft(examDurationMin * 60);
                     localStorage.removeItem(`orbit_exam_draft_${doc.id}`);
                     showInfo('Đã xóa nháp phiếu trả lời.', 'Phòng Thi');
                   }}
@@ -1260,11 +1344,12 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
 
                 <button
                   type="button"
+                  disabled={examSubmitted || isLoadingContent}
                   onClick={handleSubmitPracticeExam}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FF3CA6] via-purple-600 to-indigo-600 hover:opacity-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#FF3CA6]/30 cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#d61f79] via-purple-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#FF3CA6]/30 cursor-pointer"
                 >
                   <Award className="w-4 h-4 text-amber-300" />
-                  <span>Hoàn Tất &amp; Nộp Bài Luyện Đề</span>
+                  <span>{examSubmitted ? 'Đã Nộp Bài' : isLoadingContent ? 'Đang tải đáp án...' : 'Hoàn Tất & Nộp Bài Luyện Đề'}</span>
                 </button>
               </div>
             </div>
@@ -1291,7 +1376,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setModalTab('pdf_reader')}
-                  className="px-3.5 py-2 rounded-xl bg-[#FF3CA6] hover:opacity-95 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#d61f79] hover:opacity-95 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>Đọc Đề Ngay</span>
@@ -1483,6 +1568,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
               onClick={handleCopyShareLink}
               className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-all cursor-pointer"
               title="Sao chép liên kết chia sẻ đề thi"
+              aria-label="Sao chép liên kết chia sẻ đề thi"
             >
               {copiedShareLink ? (
                 <Check className="w-4 h-4 text-emerald-400" />

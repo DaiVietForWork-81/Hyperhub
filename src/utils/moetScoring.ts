@@ -10,6 +10,8 @@
  * - Part III (Short Numerical Answer): 0.50 pts per question with comma/dot and ±0.01 tolerance
  */
 
+import { getStoredDiscordUser } from './discordAuth';
+
 export interface MoetQuestionGradeDetail {
   questionKey: string;
   part: 1 | 2 | 3;
@@ -33,6 +35,8 @@ export interface MoetExamGradeResult {
   part3Earned: number;
   detailsByKey: Record<string, MoetQuestionGradeDetail>;
   wrongPart1Numbers: number[];
+  isPartialKey: boolean;
+  incompleteTfCount: number;
 }
 
 export function normalizeNumericAnswer(val: string): { normalized: string; numericValue: number | null } {
@@ -54,7 +58,7 @@ export function isShortAnswerMatch(userVal: string, keyVal: string, tolerance = 
   if (!u.normalized || !k.normalized) return false;
   if (u.normalized === k.normalized) return true;
   if (u.numericValue !== null && k.numericValue !== null) {
-    return Math.abs(u.numericValue - k.numericValue) <= tolerance;
+    return Math.abs(u.numericValue - k.numericValue) <= tolerance + 1e-9;
   }
   return false;
 }
@@ -83,6 +87,8 @@ export function gradeMoet2025Exam(params: {
   let part3Earned = 0;
   let rawMaxPoints = 0;
   let evaluatedQuestionCount = 0;
+  let evaluatedPart1Count = 0;
+  let incompleteTfCount = 0;
   let correctCount = 0;
 
   // 1. Grade Part I (Multiple Choice A/B/C/D: 0.25 pts each)
@@ -91,6 +97,7 @@ export function gradeMoet2025Exam(params: {
     if (expected && /^[A-D]$/i.test(expected)) {
       const maxPoints = 0.25;
       evaluatedQuestionCount++;
+      evaluatedPart1Count++;
       rawMaxPoints += maxPoints;
       const userChoice = (mcqAnswers[q] || '').toUpperCase();
       const targetChoice = expected.toUpperCase();
@@ -119,9 +126,16 @@ export function gradeMoet2025Exam(params: {
   for (let qIdx = 1; qIdx <= 4; qIdx++) {
     const absQ = part1Count + qIdx;
     const subItems = (['a', 'b', 'c', 'd'] as const).map((sub) => {
-      const keyVal =
+      const rawKey =
         answerKeys[`tf_${qIdx}_${sub}`] ||
         answerKeys[`tf_${absQ}_${sub}`];
+      const upperKey = String(rawKey || '').trim().toUpperCase();
+      const keyVal: 'Đ' | 'S' | null =
+        upperKey === 'Đ' || upperKey === 'D' || upperKey === 'T' || upperKey === 'TRUE'
+          ? 'Đ'
+          : upperKey === 'S' || upperKey === 'F' || upperKey === 'FALSE'
+          ? 'S'
+          : null;
       const userVal =
         tfAnswers[`${qIdx}_${sub}`] ??
         tfAnswers[`${absQ}_${sub}`] ??
@@ -129,8 +143,12 @@ export function gradeMoet2025Exam(params: {
       return { sub, keyVal, userVal };
     });
 
-    const hasOfficialTfKey = subItems.some((item) => item.keyVal === 'Đ' || item.keyVal === 'S');
-    if (hasOfficialTfKey) {
+    const validKeyCount = subItems.filter((item) => item.keyVal !== null).length;
+    if (validKeyCount > 0 && validKeyCount < 4) {
+      incompleteTfCount++;
+      continue;
+    }
+    if (validKeyCount === 4) {
       const maxPoints = 1.0;
       evaluatedQuestionCount++;
       rawMaxPoints += maxPoints;
@@ -141,7 +159,7 @@ export function gradeMoet2025Exam(params: {
       for (const item of subItems) {
         const uSym = item.userVal === true ? 'Đ' : item.userVal === false ? 'S' : '-';
         userSummary.push(`${item.sub}:${uSym}`);
-        if (item.keyVal === 'Đ' || item.keyVal === 'S') {
+        if (item.keyVal) {
           keySummary.push(`${item.sub}:${item.keyVal}`);
           if (uSym === item.keyVal) matched++;
         }
@@ -204,6 +222,7 @@ export function gradeMoet2025Exam(params: {
     rawMaxPoints > 0
       ? Number(Math.min(10, (rawEarnedPoints / rawMaxPoints) * 10).toFixed(2))
       : 0;
+  const isPartialKey = evaluatedPart1Count < part1Count || incompleteTfCount > 0;
 
   return {
     totalScore10,
@@ -216,6 +235,8 @@ export function gradeMoet2025Exam(params: {
     part3Earned: Number(part3Earned.toFixed(2)),
     detailsByKey,
     wrongPart1Numbers,
+    isPartialKey,
+    incompleteTfCount,
   };
 }
 
@@ -236,16 +257,27 @@ export interface SrsMistakeCard {
   intervalIndex: number; // 0 -> 1d, 1 -> 3d, 2 -> 7d, 3 -> 14d, 4 -> 30d
   nextReviewAt: string; // ISO string
   lastReviewedAt: string; // ISO string
+  updatedAt?: string; // ISO string UTC cho đồng bộ LWW đa thiết bị
   mistakeCount: number;
 }
 
 const SRS_STORAGE_KEY = 'orbit_srs_mistakes_v1';
 const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 
+export function getSrsStorageKey(): string {
+  const uid = getStoredDiscordUser()?.id;
+  return uid ? `${SRS_STORAGE_KEY}:${uid}` : SRS_STORAGE_KEY;
+}
+
+function getCardTimestamp(card: SrsMistakeCard): number {
+  const ts = Date.parse(card.updatedAt || card.lastReviewedAt || '');
+  return Number.isFinite(ts) ? ts : 0;
+}
+
 export function getSrsMistakeCards(): SrsMistakeCard[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(SRS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getSrsStorageKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -254,13 +286,37 @@ export function getSrsMistakeCards(): SrsMistakeCard[] {
   }
 }
 
-function persistSrsCards(cards: SrsMistakeCard[]): void {
+export function persistSrsCards(cards: SrsMistakeCard[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(cards.slice(0, 300)));
+    window.localStorage.setItem(getSrsStorageKey(), JSON.stringify(cards.slice(0, 300)));
   } catch {
     // ignore storage quota errors
   }
+}
+
+export function mergeSrsCards(
+  local: SrsMistakeCard[],
+  remote: SrsMistakeCard[],
+): { merged: SrsMistakeCard[]; toPush: SrsMistakeCard[] } {
+  const byId = new Map<string, SrsMistakeCard>();
+  const remoteMap = new Map<string, SrsMistakeCard>();
+  for (const r of remote) remoteMap.set(r.id, r);
+  for (const l of local) byId.set(l.id, l);
+  for (const r of remote) {
+    const cur = byId.get(r.id);
+    if (!cur || getCardTimestamp(r) >= getCardTimestamp(cur)) {
+      byId.set(r.id, r);
+    }
+  }
+  const merged = Array.from(byId.values())
+    .sort((a, b) => getCardTimestamp(b) - getCardTimestamp(a))
+    .slice(0, 300);
+  const toPush = local.filter((l) => {
+    const r = remoteMap.get(l.id);
+    return !r || getCardTimestamp(l) > getCardTimestamp(r);
+  });
+  return { merged, toPush };
 }
 
 export function saveSrsMistakeCard(input: {
@@ -277,6 +333,7 @@ export function saveSrsMistakeCard(input: {
   const id = `${input.docId}_q${input.questionNum}`;
   const existingIdx = cards.findIndex((c) => c.id === id);
   const now = new Date();
+  const nowIso = now.toISOString();
   const nextReview = new Date(now.getTime() + SRS_INTERVAL_DAYS[0] * 86400000);
 
   const updatedCard: SrsMistakeCard = {
@@ -291,7 +348,8 @@ export function saveSrsMistakeCard(input: {
     correctAnswer: input.correctAnswer || '',
     intervalIndex: 0,
     nextReviewAt: nextReview.toISOString(),
-    lastReviewedAt: now.toISOString(),
+    lastReviewedAt: nowIso,
+    updatedAt: nowIso,
     mistakeCount: existingIdx >= 0 ? cards[existingIdx].mistakeCount + 1 : 1,
   };
 

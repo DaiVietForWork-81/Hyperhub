@@ -3,10 +3,11 @@
  * Panel tiến độ học tập cá nhân: lịch sử làm bài (exam_attempts) + % khóa học (course_progress).
  * Dữ liệu thật từ Turso qua /api/study/exam_attempts + /api/courses/progress (Bearer Discord).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { History, TrendingUp, BookOpen, RefreshCw } from 'lucide-react';
 import { fetchExamAttemptsTurso, fetchCourseProgressTurso, ExamAttemptRow } from '../utils/tursoClient';
 import type { CoursesCatalogPayload } from '../courses/types';
+import { getInitialCoursesCatalog } from '../courses/coursesCatalog';
 
 interface StudyProgressPanelProps {
   catalog?: CoursesCatalogPayload | null;
@@ -22,26 +23,49 @@ const fmtDate = (iso: string) => {
 };
 
 export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog, onOpenExamVault }) => {
+  const effectiveCatalog = useMemo(() => catalog || getInitialCoursesCatalog(), [catalog]);
   const [attempts, setAttempts] = useState<ExamAttemptRow[]>([]);
-  const [courseStats, setCourseStats] = useState<{ courseId: string; done: number }[]>([]);
+  const [courseStats, setCourseStats] = useState<{ courseId: string; done: number; total: number }[]>([]);
   const [loading, setLoading] = useState(true);
+  const reqIdRef = useRef(0);
 
-  const load = () => {
+  const load = useCallback(() => {
+    const id = ++reqIdRef.current;
     setLoading(true);
     Promise.all([fetchExamAttemptsTurso(10), fetchCourseProgressTurso()])
       .then(([attemptsRes, progressRes]) => {
+        if (id !== reqIdRef.current) return;
         setAttempts(attemptsRes);
-        const byCourse = new Map<string, number>();
+        const byCourse = new Map<string, Set<string>>();
         for (const p of progressRes) {
-          byCourse.set(p.course_id, (byCourse.get(p.course_id) || 0) + 1);
+          if (!byCourse.has(p.course_id)) byCourse.set(p.course_id, new Set());
+          byCourse.get(p.course_id)!.add(p.lesson_id);
         }
-        setCourseStats([...byCourse.entries()].map(([courseId, done]) => ({ courseId, done })));
+        const stats = [...byCourse.entries()].map(([courseId, doneSet]) => {
+          const course = effectiveCatalog.courses.find((c) => c.id === courseId);
+          const validIds = course
+            ? new Set(course.chapters.flatMap((ch) => ch.lessons.map((l) => l.id)))
+            : null;
+          const done = validIds
+            ? [...doneSet].filter((lid) => validIds.has(lid)).length
+            : doneSet.size;
+          const total = validIds ? validIds.size : course?.lessonsCount || 0;
+          return { courseId, done, total };
+        });
+        setCourseStats(stats);
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
-  };
+      .finally(() => {
+        if (id === reqIdRef.current) setLoading(false);
+      });
+  }, [effectiveCatalog]);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    return () => {
+      reqIdRef.current += 1;
+    };
+  }, [load]);
 
   const graded = attempts.filter((a) => a.raw_max > 0);
   const avgScore =
@@ -49,12 +73,14 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
       ? (graded.reduce((s, a) => s + (a.score_10 || 0), 0) / graded.length).toFixed(1)
       : '—';
   const totalMinutes = attempts.reduce((s, a) => s + (a.duration_minutes || 0), 0);
+  const showSkeleton = loading && attempts.length === 0 && courseStats.length === 0;
 
   return (
     <div className="rounded-2xl border border-[#32244d] bg-[#0D0A14] p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <TrendingUp size={16} className="text-[#9B5CFF]" /> Tiến độ học tập
+          <span className="text-[10px] font-mono text-[#B6A9D4] font-normal">(10 lượt gần nhất)</span>
         </h3>
         <button
           type="button"
@@ -66,80 +92,99 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
         </button>
       </div>
 
-      {/* Số liệu tổng hợp */}
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
-          <p className="text-lg font-black text-[#FF4FCB] tabular-nums">{attempts.length}</p>
-          <p className="text-[10px] text-[#B6A9D4] font-semibold">Lần thi</p>
+      {showSkeleton ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Đang tải tiến độ học tập">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="h-16 rounded-xl skeleton-shimmer" />
+            <div className="h-16 rounded-xl skeleton-shimmer" />
+            <div className="h-16 rounded-xl skeleton-shimmer" />
+          </div>
+          <div className="h-10 rounded-xl skeleton-shimmer" />
+          <div className="h-10 rounded-xl skeleton-shimmer" />
         </div>
-        <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
-          <p className="text-lg font-black text-emerald-400 tabular-nums">{avgScore}</p>
-          <p className="text-[10px] text-[#B6A9D4] font-semibold">Điểm TB</p>
-        </div>
-        <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
-          <p className="text-lg font-black text-[#38BDF8] tabular-nums">{totalMinutes}</p>
-          <p className="text-[10px] text-[#B6A9D4] font-semibold">Phút học</p>
-        </div>
-      </div>
+      ) : (
+        <>
+          {/* Số liệu tổng hợp */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+              <p className="text-lg font-black text-[#FF4FCB] tabular-nums">{attempts.length}</p>
+              <p className="text-[10px] text-[#B6A9D4] font-semibold">Lần thi</p>
+            </div>
+            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+              <p className="text-lg font-black text-emerald-400 tabular-nums">{avgScore}</p>
+              <p className="text-[10px] text-[#B6A9D4] font-semibold">Điểm TB</p>
+            </div>
+            <div className="rounded-xl bg-[#14101F] border border-[#242033] p-3 text-center">
+              <p className="text-lg font-black text-[#38BDF8] tabular-nums">{totalMinutes}</p>
+              <p className="text-[10px] text-[#B6A9D4] font-semibold">Phút học</p>
+            </div>
+          </div>
 
-      {/* Tiến độ khóa học */}
-      {courseStats.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-[11px] font-bold text-[#FFB8E6] uppercase tracking-wider">Khóa học đang học</p>
-          {courseStats.map((cs) => {
-            const course = catalog?.courses.find((c) => c.id === cs.courseId);
-            const total = course?.lessonsCount || 0;
-            const pct = total > 0 ? Math.min(100, Math.round((cs.done / total) * 100)) : 0;
-            return (
-              <div key={cs.courseId} className="flex items-center gap-2.5">
-                <BookOpen size={13} className="text-[#9B5CFF] shrink-0" />
-                <span className="text-xs text-white/85 truncate flex-1 min-w-0">
-                  {course?.title || cs.courseId}
-                </span>
-                <div className="h-1.5 w-16 rounded-full bg-[#1d1a29] overflow-hidden shrink-0">
-                  <div className="h-full bg-[#9B5CFF] rounded-full" style={{ width: `${pct}%` }} />
-                </div>
-                <span className="text-[10px] font-mono text-[#B6A9D4] tabular-nums w-10 text-right">
-                  {pct}%
-                </span>
+          {/* Tiến độ khóa học */}
+          {courseStats.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-[#FFB8E6] uppercase tracking-wider">Khóa học đang học</p>
+              {courseStats.map((cs) => {
+                const course = effectiveCatalog.courses.find((c) => c.id === cs.courseId);
+                const pct = cs.total > 0 ? Math.min(100, Math.round((cs.done / cs.total) * 100)) : 0;
+                return (
+                  <div key={cs.courseId} className="flex items-center gap-2.5">
+                    <BookOpen size={13} className="text-[#9B5CFF] shrink-0" />
+                    <span className="text-xs text-white/85 truncate flex-1 min-w-0">
+                      {course?.title || cs.courseId}
+                    </span>
+                    <div className="h-1.5 w-16 rounded-full bg-[#1d1a29] overflow-hidden shrink-0">
+                      <div className="h-full bg-[#9B5CFF] rounded-full" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="text-[10px] font-mono text-[#B6A9D4] tabular-nums w-10 text-right">
+                      {pct}%
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Lịch sử làm bài gần đây */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold text-[#FFB8E6] uppercase tracking-wider flex items-center gap-1.5">
+              <History size={12} /> Lịch sử làm bài
+            </p>
+            {attempts.length === 0 ? (
+              <div className="text-xs text-[#B6A9D4] bg-[#14101F] border border-[#242033] rounded-xl p-3.5">
+                Chưa có lịch sử làm bài.{' '}
+                {onOpenExamVault && (
+                  <button type="button" onClick={onOpenExamVault} className="text-[#FF4FCB] font-bold hover:underline">
+                    Vào Kho đề thi ngay →
+                  </button>
+                )}
               </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Lịch sử làm bài gần đây */}
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-bold text-[#FFB8E6] uppercase tracking-wider flex items-center gap-1.5">
-          <History size={12} /> Lịch sử làm bài
-        </p>
-        {attempts.length === 0 ? (
-          <div className="text-xs text-[#B6A9D4] bg-[#14101F] border border-[#242033] rounded-xl p-3.5">
-            Chưa có lịch sử làm bài.{' '}
-            {onOpenExamVault && (
-              <button type="button" onClick={onOpenExamVault} className="text-[#FF4FCB] font-bold hover:underline">
-                Vào Kho đề thi ngay →
-              </button>
+            ) : (
+              attempts.slice(0, 5).map((a) => (
+                <div key={a.id} className="flex items-center gap-2.5 text-xs px-3 py-2 rounded-lg bg-[#14101F] border border-[#242033]">
+                  <span
+                    className={`font-mono font-black tabular-nums ${
+                      a.raw_max <= 0
+                        ? 'text-[#B6A9D4]'
+                        : a.score_10 >= 8
+                        ? 'text-emerald-400'
+                        : a.score_10 >= 5
+                        ? 'text-amber-400'
+                        : 'text-rose-400'
+                    }`}
+                  >
+                    {a.raw_max > 0 ? a.score_10.toFixed(2) : '—'}
+                  </span>
+                  <span className="text-white/80 truncate flex-1 min-w-0">
+                    {a.subject || (a.doc_id ? `Đề #${a.doc_id}` : 'Bài kiểm tra')}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#B6A9D4] shrink-0">{fmtDate(a.created_at)}</span>
+                </div>
+              ))
             )}
           </div>
-        ) : (
-          attempts.slice(0, 5).map((a) => (
-            <div key={a.id} className="flex items-center gap-2.5 text-xs px-3 py-2 rounded-lg bg-[#14101F] border border-[#242033]">
-              <span
-                className={`font-mono font-black tabular-nums ${
-                  a.score_10 >= 8 ? 'text-emerald-400' : a.score_10 >= 5 ? 'text-amber-400' : 'text-rose-400'
-                }`}
-              >
-                {a.score_10 > 0 ? a.score_10.toFixed(2) : '—'}
-              </span>
-              <span className="text-white/80 truncate flex-1 min-w-0">
-                {a.subject || (a.doc_id ? `Đề #${a.doc_id}` : 'Bài kiểm tra')}
-              </span>
-              <span className="font-mono text-[10px] text-[#B6A9D4] shrink-0">{fmtDate(a.created_at)}</span>
-            </div>
-          ))
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };

@@ -8,7 +8,109 @@
  *   https://github.com/DaiVietForWork-81/khoahoc
  */
 
-import { CoursesCatalogPayload } from './types';
+import { CourseItem, CourseLesson, CoursesCatalogPayload } from './types';
+
+const YT_ID_RE = /^[\w-]{6,20}$/;
+
+export function toSafeYoutubeEmbedUrl(raw?: string): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.toLowerCase();
+    let id: string | null = null;
+    if (host === 'youtu.be') {
+      id = u.pathname.slice(1).split('/')[0] || null;
+    } else if (
+      host === 'youtube.com' ||
+      host === 'www.youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'www.youtube-nocookie.com'
+    ) {
+      if (u.pathname === '/watch') id = u.searchParams.get('v');
+      else if (u.pathname.startsWith('/embed/') || u.pathname.startsWith('/shorts/')) {
+        id = u.pathname.split('/')[2] || null;
+      }
+    }
+    return id && YT_ID_RE.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isSafeHttpUrl(raw?: string): boolean {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isValidQuizLesson(lesson: CourseLesson): boolean {
+  const q = lesson.quiz;
+  if (!q || !Array.isArray(q.questions) || q.questions.length === 0) return false;
+  return q.questions.every(
+    (item) =>
+      item &&
+      typeof item.id === 'string' &&
+      typeof item.question === 'string' &&
+      typeof item.answer === 'string' &&
+      Array.isArray(item.options) &&
+      item.options.length >= 2 &&
+      item.options.every((o) => o && typeof o.key === 'string' && typeof o.text === 'string') &&
+      item.options.some((o) => o.key === item.answer),
+  );
+}
+
+export function isLessonUsable(lesson: CourseLesson): boolean {
+  if (lesson.type === 'video') return Boolean(toSafeYoutubeEmbedUrl(lesson.videoUrl));
+  if (lesson.type === 'document') return isSafeHttpUrl(lesson.documentUrl);
+  if (lesson.type === 'quiz') return isValidQuizLesson(lesson);
+  return false;
+}
+
+export function hasUsableLessons(course: CourseItem): boolean {
+  return Array.isArray(course.chapters) && course.chapters.some((ch) => Array.isArray(ch.lessons) && ch.lessons.some(isLessonUsable));
+}
+
+function sanitizeCatalogPayload(data: unknown): CoursesCatalogPayload | null {
+  if (!data || typeof data !== 'object') return null;
+  const raw = data as Partial<CoursesCatalogPayload>;
+  if (!Array.isArray(raw.courses) || !Array.isArray(raw.subjects)) return null;
+  const paths = Array.isArray(raw.paths)
+    ? raw.paths.filter(
+        (p) =>
+          p &&
+          typeof p.id === 'string' &&
+          typeof p.title === 'string' &&
+          Array.isArray(p.courseIds) &&
+          p.courseIds.every((cid) => typeof cid === 'string'),
+      )
+    : undefined;
+  const courses = raw.courses.map((c) => ({
+    ...c,
+    chapters: Array.isArray(c.chapters)
+      ? c.chapters.map((ch) => ({
+          ...ch,
+          lessons: Array.isArray(ch.lessons)
+            ? ch.lessons.map((ls) =>
+                ls.type === 'quiz' && !isValidQuizLesson(ls) ? { ...ls, quiz: undefined } : ls,
+              )
+            : [],
+        }))
+      : [],
+  }));
+  return {
+    version: typeof raw.version === 'string' ? raw.version : '1.0.0',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+    repoUrl: typeof raw.repoUrl === 'string' ? raw.repoUrl : KHOAHOC_REPO_URL,
+    subjects: raw.subjects,
+    courses,
+    ...(paths ? { paths } : {}),
+  };
+}
 
 export const KHOAHOC_REPO_URL = 'https://github.com/DaiVietForWork-81/khoahoc';
 export const KHOAHOC_RAW_JSON_URL =
@@ -18,8 +120,20 @@ const STORAGE_CACHE_KEY = 'orbit_khoahoc_catalog_v1';
 
 export const DEFAULT_COURSES_CATALOG: CoursesCatalogPayload = {
   version: '1.0.0-scaffold',
-  updatedAt: '2026-11-01',
+  updatedAt: '2026-12-20',
   repoUrl: KHOAHOC_REPO_URL,
+  paths: [
+    {
+      id: 'thpt-a00',
+      title: 'Ôn thi A00 · Toán – Lí – Hóa',
+      courseIds: ['course-toan-12-2025', 'course-ly-12-2025', 'course-hoa-12-iupac'],
+    },
+    {
+      id: 'thpt-d01',
+      title: 'Ôn thi D01 · Toán – Văn – Anh',
+      courseIds: ['course-toan-12-2025', 'course-van-12-doc-hieu', 'course-anh-12-chuyen'],
+    },
+  ],
   subjects: [
     {
       id: 'TOAN',
@@ -429,14 +543,14 @@ export async function fetchRemoteCoursesCatalog(): Promise<{
       signal: AbortSignal.timeout(6000),
     });
     if (res.ok) {
-      const data = (await res.json()) as CoursesCatalogPayload;
-      if (data && Array.isArray(data.courses) && Array.isArray(data.subjects)) {
+      const clean = sanitizeCatalogPayload(await res.json());
+      if (clean) {
         try {
-          window.localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(data));
+          window.localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(clean));
         } catch {
           /* ignore */
         }
-        return { catalog: data, syncedFromRemote: true };
+        return { catalog: clean, syncedFromRemote: true };
       }
     }
   } catch {

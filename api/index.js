@@ -922,6 +922,16 @@ function parseQuestionsAndKeys(rawText) {
       answerKeys[String(qn)] = km[2].toUpperCase();
     }
   }
+  const tfSeqRegex = /(?:Câu|Cau)?\s*(\d{1,2})\s*[.:\-–)]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\s*[-–,\s]\s*([ĐDSFT])\b/gi;
+  let tfm;
+  while ((tfm = tfSeqRegex.exec(tailText)) !== null) {
+    const qn = parseInt(tfm[1], 10);
+    const subKeys = ["a", "b", "c", "d"];
+    for (let i = 0; i < 4; i++) {
+      const ch = tfm[i + 2].toUpperCase();
+      answerKeys[`tf_${qn}_${subKeys[i]}`] = (ch === "Đ" || ch === "D" || ch === "T") ? "Đ" : "S";
+    }
+  }
 
   const qRegex = /(?:^|\n)\s*(?:Câu|Cau|Question|Bài|Bai)\s+(\d{1,3})\s*[.:)\-–]?\s*([\s\S]*?)(?=(?:\n\s*(?:Câu|Cau|Question|Bài|Bai)\s+\d{1,3}\s*[.:)\-–]?)|$)/gi;
   const questions = [];
@@ -2251,8 +2261,9 @@ export default async function handler(req, res) {
       });
     }
 
-    // ==================== LEARNING SYSTEM: attempts / progress / enroll ====================
+    // ==================== LEARNING SYSTEM: attempts / progress / enroll / srs ====================
     if (pathname === "/api/study/exam_attempts" && (req.method === "POST" || req.method === "GET")) {
+      res.setHeader("Cache-Control", "private, no-store");
       const auth = await verifyDiscordBearerToken(req);
       const discordId = String(auth?.id || "").trim();
       if (!discordId || auth?.verified === false) {
@@ -2262,7 +2273,7 @@ export default async function handler(req, res) {
       await executeTurso(
         `CREATE TABLE IF NOT EXISTS exam_attempts (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
-          discord_id INTEGER NOT NULL,
+          discord_id TEXT NOT NULL,
           doc_id INTEGER DEFAULT 0,
           course_id TEXT DEFAULT '',
           lesson_id TEXT DEFAULT '',
@@ -2273,51 +2284,76 @@ export default async function handler(req, res) {
           correct_count INTEGER DEFAULT 0,
           duration_minutes INTEGER DEFAULT 0,
           details_json TEXT DEFAULT '',
+          attempt_key TEXT DEFAULT '',
           created_at TEXT NOT NULL
         )`
       ).catch(() => {});
+      await executeTurso("ALTER TABLE exam_attempts ADD COLUMN attempt_key TEXT DEFAULT ''").catch(() => {});
+      await executeTurso(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_exam_attempts_idem ON exam_attempts (discord_id, attempt_key) WHERE attempt_key != ''"
+      ).catch(() => {});
 
       if (req.method === "POST") {
-        let body = {};
+        let body;
         try {
-          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-        } catch {}
-        const num = (v, d = 0) => {
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+        } catch {
+          return res.status(400).json({ error: "JSON không hợp lệ" });
+        }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return res.status(400).json({ error: "Payload không hợp lệ" });
+        }
+        const num = (v) => {
           const n = Number(v);
-          return Number.isFinite(n) ? n : d;
+          return Number.isFinite(n) ? n : null;
         };
+        const docId = num(body.doc_id ?? 0);
+        const score10 = num(body.score_10);
+        const rawEarned = num(body.raw_earned);
+        const rawMax = num(body.raw_max);
+        const correctCount = num(body.correct_count ?? 0);
+        const durationMinutes = num(body.duration_minutes ?? 0);
+        if (
+          docId === null || docId < 0 ||
+          score10 === null || score10 < 0 || score10 > 10 ||
+          rawEarned === null || rawEarned < 0 ||
+          rawMax === null || rawMax < 0 ||
+          rawEarned > rawMax + 0.001 ||
+          correctCount === null || correctCount < 0 ||
+          durationMinutes === null || durationMinutes < 0 || durationMinutes > 600
+        ) {
+          return res.status(400).json({ error: "Giá trị điểm hoặc thời lượng ngoài giới hạn hợp lệ" });
+        }
+        const attemptKey = String(body.attempt_key || "").trim().slice(0, 100);
         const detailsRaw = typeof body.details === "string" ? body.details : JSON.stringify(body.details || "");
         const detailsJson = detailsRaw.length > 8000 ? detailsRaw.slice(0, 8000) : detailsRaw;
+        // Không tăng study_profiles.exams_completed ở đây vì Dashboard đã gọi check-in (tránh đếm đôi).
         const ins = await executeTurso(
-          `INSERT INTO exam_attempts
-           (discord_id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, details_json, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO exam_attempts
+           (discord_id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, details_json, attempt_key, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             discordId,
-            Math.trunc(num(body.doc_id)),
+            Math.trunc(docId),
             String(body.course_id || "").slice(0, 120),
             String(body.lesson_id || "").slice(0, 120),
             String(body.subject || "").slice(0, 80),
-            num(body.score_10),
-            num(body.raw_earned),
-            num(body.raw_max),
-            Math.trunc(num(body.correct_count)),
-            Math.trunc(num(body.duration_minutes)),
+            score10,
+            rawEarned,
+            rawMax,
+            Math.trunc(correctCount),
+            Math.trunc(durationMinutes),
             detailsJson,
+            attemptKey,
             new Date().toISOString(),
           ]
         );
-        await executeTurso(
-          `INSERT INTO study_profiles (discord_id, exams_completed, updated_at)
-           VALUES (?, 1, ?)
-           ON CONFLICT(discord_id) DO UPDATE SET exams_completed = exams_completed + 1, updated_at = excluded.updated_at`,
-          [discordId, new Date().toISOString()]
-        ).catch(() => {});
-        return res.status(200).json({ success: true, id: ins.lastInsertRowId });
+        return res.status(200).json({ success: true, id: ins.lastInsertRowId || 0 });
       }
 
       // GET: lịch sử của chính user (theo bearer, không nhận discord_id từ client)
-      const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 100);
+      const parsedLimit = Math.trunc(Number(searchParams.get("limit")));
+      const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 20;
       const rows = await executeTurso(
         `SELECT id, doc_id, course_id, lesson_id, subject, score_10, raw_earned, raw_max, correct_count, duration_minutes, created_at
          FROM exam_attempts WHERE discord_id = ? ORDER BY id DESC LIMIT ?`,
@@ -2327,6 +2363,7 @@ export default async function handler(req, res) {
     }
 
     if (pathname === "/api/courses/progress" && (req.method === "POST" || req.method === "GET")) {
+      res.setHeader("Cache-Control", "private, no-store");
       const auth = await verifyDiscordBearerToken(req);
       const discordId = String(auth?.id || "").trim();
       if (!discordId || auth?.verified === false) {
@@ -2335,28 +2372,56 @@ export default async function handler(req, res) {
 
       await executeTurso(
         `CREATE TABLE IF NOT EXISTS course_progress (
-          discord_id INTEGER NOT NULL,
+          discord_id TEXT NOT NULL,
           course_id TEXT NOT NULL,
           lesson_id TEXT NOT NULL,
           completed_at TEXT NOT NULL,
-          PRIMARY KEY (discord_id, lesson_id)
+          PRIMARY KEY (discord_id, course_id, lesson_id)
         )`
       ).catch(() => {});
+      // Nâng cấp PK cũ (discord_id, lesson_id) → (discord_id, course_id, lesson_id) đúng 1 lần mỗi cold start
+      if (!globalThis._courseProgressPkChecked) {
+        globalThis._courseProgressPkChecked = true;
+        try {
+          const info = await executeTurso("PRAGMA table_info(course_progress)");
+          const pkCount = (info.rows || []).filter((r) => Number(r.pk) > 0).length;
+          if (pkCount === 2) {
+            await executeTurso(
+              `CREATE TABLE IF NOT EXISTS course_progress_v2 (
+                discord_id TEXT NOT NULL,
+                course_id TEXT NOT NULL,
+                lesson_id TEXT NOT NULL,
+                completed_at TEXT NOT NULL,
+                PRIMARY KEY (discord_id, course_id, lesson_id)
+              )`
+            );
+            await executeTurso(
+              "INSERT OR IGNORE INTO course_progress_v2 (discord_id, course_id, lesson_id, completed_at) SELECT CAST(discord_id AS TEXT), course_id, lesson_id, completed_at FROM course_progress"
+            );
+            await executeTurso("DROP TABLE course_progress");
+            await executeTurso("ALTER TABLE course_progress_v2 RENAME TO course_progress");
+          }
+        } catch {
+          globalThis._courseProgressPkChecked = false;
+        }
+      }
 
       if (req.method === "POST") {
-        let body = {};
+        let body;
         try {
-          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-        } catch {}
-        const courseId = String(body.course_id || "").slice(0, 120);
-        const lessonId = String(body.lesson_id || "").slice(0, 120);
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+        } catch {
+          return res.status(400).json({ error: "JSON không hợp lệ" });
+        }
+        const courseId = String(body?.course_id || "").trim().slice(0, 120);
+        const lessonId = String(body?.lesson_id || "").trim().slice(0, 120);
         if (!courseId || !lessonId) {
           return res.status(400).json({ error: "Thiếu course_id hoặc lesson_id" });
         }
         await executeTurso(
           `INSERT INTO course_progress (discord_id, course_id, lesson_id, completed_at)
            VALUES (?, ?, ?, ?)
-           ON CONFLICT(discord_id, lesson_id) DO UPDATE SET course_id = excluded.course_id, completed_at = excluded.completed_at`,
+           ON CONFLICT(discord_id, course_id, lesson_id) DO UPDATE SET completed_at = excluded.completed_at`,
           [discordId, courseId, lessonId, new Date().toISOString()]
         );
         return res.status(200).json({ success: true });
@@ -2370,6 +2435,7 @@ export default async function handler(req, res) {
     }
 
     if (pathname === "/api/courses/enroll" && (req.method === "POST" || req.method === "GET")) {
+      res.setHeader("Cache-Control", "private, no-store");
       const auth = await verifyDiscordBearerToken(req);
       const discordId = String(auth?.id || "").trim();
       if (!discordId || auth?.verified === false) {
@@ -2378,7 +2444,7 @@ export default async function handler(req, res) {
 
       await executeTurso(
         `CREATE TABLE IF NOT EXISTS course_enrollments (
-          discord_id INTEGER NOT NULL,
+          discord_id TEXT NOT NULL,
           course_id TEXT NOT NULL,
           path_id TEXT DEFAULT '',
           enrolled_at TEXT NOT NULL,
@@ -2387,19 +2453,24 @@ export default async function handler(req, res) {
       ).catch(() => {});
 
       if (req.method === "POST") {
-        let body = {};
+        let body;
         try {
-          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-        } catch {}
-        const courseId = String(body.course_id || "").slice(0, 120);
+          body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+        } catch {
+          return res.status(400).json({ error: "JSON không hợp lệ" });
+        }
+        const courseId = String(body?.course_id || "").trim().slice(0, 120);
         if (!courseId) {
           return res.status(400).json({ error: "Thiếu course_id" });
         }
+        const pathId = String(body?.path_id || "").trim().slice(0, 120);
         await executeTurso(
           `INSERT INTO course_enrollments (discord_id, course_id, path_id, enrolled_at)
            VALUES (?, ?, ?, ?)
-           ON CONFLICT(discord_id, course_id) DO UPDATE SET path_id = excluded.path_id, enrolled_at = excluded.enrolled_at`,
-          [discordId, courseId, String(body.path_id || "").slice(0, 120), new Date().toISOString()]
+           ON CONFLICT(discord_id, course_id) DO UPDATE SET
+             path_id = CASE WHEN excluded.path_id != '' THEN excluded.path_id ELSE course_enrollments.path_id END,
+             enrolled_at = excluded.enrolled_at`,
+          [discordId, courseId, pathId, new Date().toISOString()]
         );
         return res.status(200).json({ success: true });
       }
@@ -2409,6 +2480,96 @@ export default async function handler(req, res) {
         [discordId]
       );
       return res.status(200).json({ success: true, enrollments: rows.rows || [] });
+    }
+
+    if (pathname === "/api/study/srs" && (req.method === "POST" || req.method === "GET")) {
+      res.setHeader("Cache-Control", "private, no-store");
+      const authHeader = String(req.headers.authorization || "");
+      if (!authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "Thiếu Bearer token" });
+      }
+      const auth = await verifyDiscordBearerToken(req);
+      const discordId = String(auth?.id || "").trim();
+      if (!discordId || auth?.verified === false) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await executeTurso(
+        `CREATE TABLE IF NOT EXISTS srs_mistakes (
+          discord_id TEXT NOT NULL,
+          card_id TEXT NOT NULL,
+          card_json TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (discord_id, card_id)
+        )`
+      ).catch(() => {});
+
+      if (req.method === "GET") {
+        const rows = await executeTurso(
+          "SELECT card_json, updated_at FROM srs_mistakes WHERE discord_id = ? ORDER BY updated_at DESC LIMIT 300",
+          [discordId]
+        );
+        const cards = (rows.rows || [])
+          .map((r) => {
+            try {
+              const c = JSON.parse(String(r.card_json || ""));
+              return c && typeof c === "object" ? { ...c, updatedAt: r.updated_at } : null;
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean);
+        return res.status(200).json({ success: true, cards });
+      }
+
+      let body;
+      try {
+        body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      } catch {
+        return res.status(400).json({ error: "JSON không hợp lệ" });
+      }
+      if (!body || !Array.isArray(body.cards) || body.cards.length === 0 || body.cards.length > 30) {
+        return res.status(400).json({ error: "cards phải là mảng 1–30 phần tử" });
+      }
+      const valuesSql = [];
+      const args = [];
+      for (const c of body.cards) {
+        if (!c || typeof c !== "object") return res.status(400).json({ error: "Thẻ SRS không hợp lệ" });
+        const docId = Number(c.docId);
+        const qNum = Number(c.questionNum);
+        const intervalIdx = Number(c.intervalIndex);
+        const mistakeCount = Number(c.mistakeCount);
+        const expectedId = `${docId}_q${qNum}`;
+        const tsRaw = String(c.updatedAt || c.lastReviewedAt || "");
+        const tsMs = Date.parse(tsRaw);
+        if (
+          !Number.isInteger(docId) || docId <= 0 ||
+          !Number.isInteger(qNum) || qNum <= 0 ||
+          c.id !== expectedId ||
+          !Number.isInteger(intervalIdx) || intervalIdx < 0 || intervalIdx > 4 ||
+          !Number.isInteger(mistakeCount) || mistakeCount < 1 ||
+          !Number.isFinite(tsMs)
+        ) {
+          return res.status(400).json({ error: "Cấu trúc thẻ SRS không hợp lệ" });
+        }
+        const updatedAt = new Date(tsMs).toISOString();
+        const cardJson = JSON.stringify({ ...c, updatedAt });
+        if (cardJson.length > 4000) {
+          return res.status(400).json({ error: "Nội dung thẻ SRS quá lớn" });
+        }
+        valuesSql.push("(?, ?, ?, ?)");
+        args.push(discordId, expectedId, cardJson, updatedAt);
+      }
+      await executeTurso(
+        `INSERT INTO srs_mistakes (discord_id, card_id, card_json, updated_at)
+         VALUES ${valuesSql.join(", ")}
+         ON CONFLICT(discord_id, card_id) DO UPDATE SET
+           card_json = excluded.card_json,
+           updated_at = excluded.updated_at
+         WHERE excluded.updated_at > srs_mistakes.updated_at`,
+        args
+      );
+      return res.status(200).json({ success: true, count: body.cards.length });
     }
 
     if (pathname === "/api/study/leaderboard" && req.method === "GET") {

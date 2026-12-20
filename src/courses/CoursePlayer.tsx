@@ -1,11 +1,11 @@
 /**
  * src/courses/CoursePlayer.tsx
  * Trang học bài (Lesson Player) cho Phân hệ Khóa Học Orbit.
- * - Render lesson video / document / quiz (quiz chấm tự động client-side).
- * - Đánh dấu hoàn thành bài học → POST /api/courses/progress (Turso, cần Bearer Discord).
+ * - Render lesson video (YouTube safe embed) / document / quiz (chấm tự động client-side).
+ * - Đánh dấu hoàn thành bài học → POST /api/courses/progress (kiểm tra lỗi, merge không ghi đè).
  * - Tự động enroll khóa học khi vào học (POST /api/courses/enroll).
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   PlayCircle,
@@ -16,8 +16,10 @@ import {
   ChevronRight,
   GraduationCap,
   Trophy,
+  AlertCircle,
 } from 'lucide-react';
 import type { CourseItem, CourseLesson, QuizQuestion } from './types';
+import { isSafeHttpUrl, toSafeYoutubeEmbedUrl } from './coursesCatalog';
 import {
   markLessonCompleteTurso,
   enrollCourseTurso,
@@ -26,6 +28,7 @@ import {
 
 interface CoursePlayerProps {
   course: CourseItem;
+  pathId?: string;
   onClose: () => void;
 }
 
@@ -38,39 +41,122 @@ const findChapterOf = (course: CourseItem, lessonId: string) =>
 const lessonTypeIcon = (type: CourseLesson['type']) =>
   type === 'video' ? <PlayCircle size={14} /> : type === 'document' ? <FileText size={14} /> : <ListChecks size={14} />;
 
-export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) => {
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '', onClose }) => {
   const lessons = useMemo(() => flatLessons(course), [course]);
+  const validLessonIds = useMemo(() => new Set(lessons.map((l) => l.id)), [lessons]);
   const [currentId, setCurrentId] = useState<string>(lessons[0]?.id || '');
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingLessonId, setSavingLessonId] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const current = lessons.find((l) => l.id === currentId) || lessons[0];
-  const progressPercent = lessons.length > 0 ? Math.round((completed.size / lessons.length) * 100) : 0;
+  const completedCount = useMemo(() => {
+    let n = 0;
+    for (const id of completed) if (validLessonIds.has(id)) n += 1;
+    return n;
+  }, [completed, validLessonIds]);
+  const progressPercent = lessons.length > 0 ? Math.min(100, Math.round((completedCount / lessons.length) * 100)) : 0;
 
-  // Nạp tiến độ từ server + tự động đăng ký khóa (fire-and-forget, thất bại không chặn)
   useEffect(() => {
-    void enrollCourseTurso(course.id).catch(() => {});
+    mountedRef.current = true;
+    const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const first = dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    first?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (items.length === 0) return;
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      mountedRef.current = false;
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      prevActive?.focus();
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void enrollCourseTurso(course.id, pathId).catch(() => {});
     void fetchCourseProgressTurso(course.id)
       .then((rows) => {
-        setCompleted(new Set(rows.map((r) => r.lesson_id)));
+        if (cancelled) return;
+        setCompleted((prev) => {
+          const next = new Set(prev);
+          for (const r of rows) {
+            if (validLessonIds.has(r.lesson_id)) next.add(r.lesson_id);
+          }
+          return next;
+        });
       })
       .catch(() => {});
-  }, [course.id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [course.id, pathId, validLessonIds]);
 
-  const completeLesson = (lessonId: string) => {
-    setCompleted((prev) => {
-      const next = new Set(prev);
-      next.add(lessonId);
-      return next;
-    });
-    void markLessonCompleteTurso(course.id, lessonId).catch(() => {});
+  const selectLesson = (lessonId: string) => {
+    if (lessonId === currentId) return;
+    setCurrentId(lessonId);
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+    setSaveError(null);
+  };
+
+  const completeLesson = async (lessonId: string) => {
+    if (savingLessonId === lessonId || completed.has(lessonId)) return;
+    setSavingLessonId(lessonId);
+    setSaveError(null);
+    try {
+      const ok = await markLessonCompleteTurso(course.id, lessonId);
+      if (!mountedRef.current) return;
+      if (ok) {
+        setCompleted((prev) => {
+          const next = new Set(prev);
+          next.add(lessonId);
+          return next;
+        });
+      } else {
+        setSaveError('Chưa lưu được tiến độ lên máy chủ (kiểm tra đăng nhập Discord hoặc kết nối mạng).');
+      }
+    } catch {
+      if (mountedRef.current) {
+        setSaveError('Lỗi kết nối khi lưu tiến độ bài học.');
+      }
+    } finally {
+      if (mountedRef.current) setSavingLessonId(null);
+    }
   };
 
   const goLesson = (delta: number) => {
     const idx = lessons.findIndex((l) => l.id === currentId);
     const next = lessons[idx + delta];
-    if (next) setCurrentId(next.id);
+    if (next) selectLesson(next.id);
   };
 
   const gradeQuiz = (quiz: NonNullable<CourseLesson['quiz']>) => {
@@ -86,11 +172,11 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
   };
 
   const submitQuiz = () => {
-    if (!current?.quiz) return;
+    if (!current?.quiz || quizSubmitted) return;
     setQuizSubmitted(true);
     const { percent } = gradeQuiz(current.quiz);
     if (percent >= (current.quiz.passScorePercent || 60)) {
-      completeLesson(current.id);
+      void completeLesson(current.id);
     }
   };
 
@@ -102,7 +188,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
         {quiz.questions.map((q: QuizQuestion, qi: number) => (
           <div key={q.id} className="rounded-xl border border-[#32244d] bg-[#14101F] p-4">
             <p className="text-sm font-semibold text-[#F8F4FF] mb-3">
-              <span className="text-[#9B5CFF] font-mono mr-2">C{qi + 1}.</span>
+              <span className="text-[#C4A6FF] font-mono mr-2">C{qi + 1}.</span>
               {q.question}
             </p>
             <div className="space-y-2">
@@ -160,7 +246,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
                     setQuizAnswers({});
                     setQuizSubmitted(false);
                   }}
-                  className="text-xs text-[#FF4FCB] hover:underline mt-1"
+                  className="text-xs text-[#FFB8E6] hover:underline mt-1"
                 >
                   Làm lại bài kiểm tra
                 </button>
@@ -173,7 +259,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
           <button
             type="button"
             onClick={submitQuiz}
-            className="w-full min-h-[44px] rounded-xl bg-[#9B5CFF] hover:bg-[#8B47FF] text-white font-bold text-sm transition-colors"
+            className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-sm transition-colors"
           >
             Nộp bài kiểm tra
           </button>
@@ -184,10 +270,18 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
 
   const renderLessonContent = () => {
     if (!current) return <p className="text-sm text-[#B6A9D4]">Khóa học chưa có bài học.</p>;
+    const isDone = completed.has(current.id);
+    const isSaving = savingLessonId === current.id;
+
     if (current.type === 'video' && current.videoUrl) {
-      const embedUrl = current.videoUrl.includes('youtu')
-        ? current.videoUrl.replace(/(?:www\.)?(?:m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+).*$/, 'https://www.youtube.com/embed/$1')
-        : current.videoUrl;
+      const embedUrl = toSafeYoutubeEmbedUrl(current.videoUrl);
+      if (!embedUrl) {
+        return (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm text-amber-200">
+            Liên kết video chưa đúng định dạng YouTube HTTPS hợp lệ.
+          </div>
+        );
+      }
       return (
         <div className="space-y-3">
           <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#32244d] bg-black">
@@ -201,15 +295,16 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
           </div>
           <button
             type="button"
-            onClick={() => completeLesson(current.id)}
-            className="w-full min-h-[44px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
+            disabled={isDone || isSaving}
+            onClick={() => void completeLesson(current.id)}
+            className="w-full min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-70 text-white font-bold text-sm transition-colors"
           >
-            ✓ Đã xem xong — Hoàn thành bài học
+            {isDone ? '✓ Đã hoàn thành bài học' : isSaving ? 'Đang lưu...' : '✓ Đã xem xong — Hoàn thành bài học'}
           </button>
         </div>
       );
     }
-    if (current.type === 'document' && current.documentUrl) {
+    if (current.type === 'document' && isSafeHttpUrl(current.documentUrl)) {
       return (
         <div className="space-y-3">
           <div className="rounded-xl border border-[#32244d] bg-[#14101F] p-5 text-sm text-[#B6A9D4] leading-relaxed">
@@ -219,17 +314,18 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
           <a
             href={current.documentUrl}
             target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#9B5CFF] hover:bg-[#8B47FF] text-white font-bold text-sm transition-colors"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full min-h-[44px] rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-sm transition-colors"
           >
             <FileText size={16} /> Mở tài liệu
           </a>
           <button
             type="button"
-            onClick={() => completeLesson(current.id)}
-            className="w-full min-h-[44px] rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
+            disabled={isDone || isSaving}
+            onClick={() => void completeLesson(current.id)}
+            className="w-full min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-70 text-white font-bold text-sm transition-colors"
           >
-            ✓ Đã học xong — Hoàn thành bài học
+            {isDone ? '✓ Đã hoàn thành bài học' : isSaving ? 'Đang lưu...' : '✓ Đã học xong — Hoàn thành bài học'}
           </button>
         </div>
       );
@@ -247,19 +343,29 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
   const chapter = findChapterOf(course, currentId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl bg-[#0B0911] border border-[#32244d] flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="course-player-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl bg-[#0B0911] border border-[#32244d] flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="shrink-0 px-4 py-3 border-b border-[#32244d] flex items-center gap-3 bg-[#100B1A]">
-          <GraduationCap size={20} className="text-[#9B5CFF] shrink-0" />
+          <GraduationCap size={20} className="text-[#C4A6FF] shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-white truncate">{course.title}</p>
+            <p id="course-player-title" className="text-sm font-bold text-white truncate">{course.title}</p>
             <div className="flex items-center gap-2 mt-1">
               <div className="h-1.5 flex-1 rounded-full bg-[#1d1a29] overflow-hidden max-w-[220px]">
                 <div className="h-full rounded-full bg-[#9B5CFF] transition-all" style={{ width: `${progressPercent}%` }} />
               </div>
               <span className="text-[11px] text-[#B6A9D4] font-mono">
-                {completed.size}/{lessons.length} bài ({progressPercent}%)
+                {completedCount}/{lessons.length} bài ({progressPercent}%)
               </span>
             </div>
           </div>
@@ -284,18 +390,14 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
                   <button
                     key={l.id}
                     type="button"
-                    onClick={() => {
-                      setCurrentId(l.id);
-                      setQuizAnswers({});
-                      setQuizSubmitted(false);
-                    }}
-                    className={`shrink-0 lg:w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left text-xs transition-colors border ${
+                    onClick={() => selectLesson(l.id)}
+                    className={`shrink-0 lg:w-full min-h-[44px] lg:min-h-0 flex items-center gap-2 px-3 py-2.5 rounded-lg text-left text-xs transition-colors border ${
                       isActive
                         ? 'border-[#9B5CFF] bg-[#9B5CFF]/15 text-white'
                         : 'border-transparent text-[#B6A9D4] hover:bg-white/5'
                     }`}
                   >
-                    <span className={isDone ? 'text-emerald-400' : 'text-[#6b5f85]'}>
+                    <span className={isDone ? 'text-emerald-400' : 'text-[#8f82ab]'}>
                       {isDone ? <CheckCircle2 size={15} /> : lessonTypeIcon(l.type)}
                     </span>
                     <span className="truncate flex-1 min-w-0">
@@ -309,10 +411,25 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
 
           {/* Nội dung bài học */}
           <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6">
-            <p className="text-[11px] font-mono text-[#9B5CFF] uppercase tracking-wider mb-1">
+            <p className="text-[11px] font-mono text-[#C4A6FF] uppercase tracking-wider mb-1">
               {chapter?.title || 'Bài học'} · {current?.durationMinutes || 0} phút
             </p>
             <h2 className="text-lg sm:text-xl font-bold text-white mb-4">{current?.title}</h2>
+            {saveError && (
+              <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200 flex items-center gap-2">
+                <AlertCircle size={15} className="shrink-0" />
+                <span className="flex-1">{saveError}</span>
+                {current && (
+                  <button
+                    type="button"
+                    onClick={() => void completeLesson(current.id)}
+                    className="underline font-bold shrink-0"
+                  >
+                    Thử lại
+                  </button>
+                )}
+              </div>
+            )}
             {renderLessonContent()}
 
             {/* Điều hướng */}
@@ -329,7 +446,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, onClose }) =
                 <button
                   type="button"
                   onClick={() => goLesson(1)}
-                  className="flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-[#9B5CFF] text-white text-sm font-semibold hover:bg-[#8B47FF]"
+                  className="flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-[#7C3AED] text-white text-sm font-semibold hover:bg-[#6D28D9]"
                 >
                   Bài tiếp theo <ChevronRight size={15} />
                 </button>

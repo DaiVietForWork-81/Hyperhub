@@ -65,8 +65,19 @@ const AdminPanel = lazy(() =>
 import { getExamTrackInfo, getGradeBadgeStyle } from '../utils/formatters';
 import { getBookmarkedExamIds, toggleBookmarkExam } from '../utils/bookmarkStorage';
 import { useToast } from '../context/ToastContext';
-import { ExamDossierModal, DossierModalTab } from './ExamDossierModal';
-import { CommandPalette } from './CommandPalette';
+import type { DossierModalTab } from './ExamDossierModal';
+const ExamDossierModal = lazy(() =>
+  import('./ExamDossierModal').then((m) => ({ default: m.ExamDossierModal }))
+);
+const CommandPalette = lazy(() =>
+  import('./CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const CoursesHub = lazy(() =>
+  import('../courses/CoursesHub').then((m) => ({ default: m.CoursesHub }))
+);
+const ForumHub = lazy(() =>
+  import('./ForumHub').then((m) => ({ default: m.ForumHub }))
+);
 import {
   fetchDocsFromTurso,
   getTursoStorageUsage,
@@ -81,8 +92,6 @@ import { sound } from '../utils/audio';
 import { PixelButton, SpotSurface } from './hh/Controls';
 import { StudyProgressPanel } from './StudyProgressPanel';
 import { getNextThptExamInfo } from './ExamCountdown';
-import { CoursesHub } from '../courses/CoursesHub';
-import { ForumHub } from './ForumHub';
 import {
   HubLayoutProvider,
   useHubLayout,
@@ -4224,9 +4233,16 @@ const DashboardContent: React.FC<DashboardProps> = ({
                 </div>
 
                 {documentsList.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-white/45">
-                    {isLoadingDocs ? 'Đang đồng bộ danh sách đề thi...' : 'Chưa có tài liệu nào.'}
-                  </div>
+                  isLoadingDocs ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5" aria-busy="true" aria-label="Đang đồng bộ danh sách đề thi">
+                      <div className="h-32 rounded-2xl skeleton-shimmer" />
+                      <div className="h-32 rounded-2xl skeleton-shimmer" />
+                    </div>
+                  ) : (
+                    <div className="py-12 text-center text-sm text-white/45">
+                      Chưa có tài liệu nào.
+                    </div>
+                  )
                 ) : vaultViewMode === 'table' ? (
                   <div className="space-y-2">
                     {documentsList.slice(0, 7).map((doc) => renderExamCompactRow(doc))}
@@ -4485,20 +4501,24 @@ const DashboardContent: React.FC<DashboardProps> = ({
         {/* TAB 02: COURSES — TRUNG TÂM KHÓA HỌC ORBIT (ĐỒNG BỘ REPO KHOAHOC) */}
         {activeTab === 'courses' && !hubLocked && (
           <div key="tab-courses" className="hh-swap-panel">
-            <CoursesHub
-              onOpenExamVaultForSubject={(subjectCode) => {
-                setSelectedSubject(subjectCode);
-                setShowBookmarksOnly(false);
-                handleTabChange('vault');
-              }}
-            />
+            <Suspense fallback={<div className="h-64 rounded-2xl skeleton-shimmer" />}>
+              <CoursesHub
+                onOpenExamVaultForSubject={(subjectCode) => {
+                  setSelectedSubject(subjectCode);
+                  setShowBookmarksOnly(false);
+                  handleTabChange('vault');
+                }}
+              />
+            </Suspense>
           </div>
         )}
 
         {/* TAB 02B: FORUM — DIỄN ĐÀN THẢO LUẬN 2 CHIỀU ĐỒNG BỘ DISCORD #💡・diễn-đàn */}
         {activeTab === 'forum' && !hubLocked && (
           <div key="tab-forum" className="hh-swap-panel">
-            <ForumHub user={user} onRequireAuth={onOpenAuthModal} />
+            <Suspense fallback={<div className="h-64 rounded-2xl skeleton-shimmer" />}>
+              <ForumHub user={user} onRequireAuth={onOpenAuthModal} />
+            </Suspense>
           </div>
         )}
 
@@ -4981,51 +5001,58 @@ const DashboardContent: React.FC<DashboardProps> = ({
       </main>
 
       {/* Modal Đọc Đề PDF Trực Tiếp, Phòng Thi Thực Chiến & Hồ Sơ Kiểm Định AI */}
-      <ExamDossierModal
-        doc={selectedDossierDoc}
-        isOpen={isDossierOpen}
-        onClose={() => setIsDossierOpen(false)}
-        isBookmarked={selectedDossierDoc ? bookmarkedIds.has(selectedDossierDoc.id) : false}
-        onToggleBookmark={(id) => {
-          const isB = bookmarkedIds.has(id);
-          toggleBookmarkExam(id);
-          setBookmarkedIds(new Set(getBookmarkedExamIds()));
-          if (!isB) {
-            showSuccess('Đã lưu đề thi vào Tủ Sách Cá Nhân!', 'Tủ Sách');
-          } else {
-            showInfo('Đã bỏ lưu khỏi Tủ Sách.', 'Tủ Sách');
-          }
-        }}
-        apiBase={getApiBaseUrl()}
-        botOnline={botStatus.online}
-        initialTab={dossierInitialTab}
-        onCompleteExam={(docId, minutesSpent, _summary, grade) => {
-          triggerStudyCheckin('exam_complete', minutesSpent);
-          if (grade) {
-            void recordExamAttemptTurso({
-              doc_id: docId,
-              subject: String(documentsList.find((d) => Number(d.id) === docId)?.subject || ''),
-              score_10: grade.totalScore10,
-              raw_earned: grade.rawEarnedPoints,
-              raw_max: grade.rawMaxPoints,
-              correct_count: grade.correctCount,
-              duration_minutes: minutesSpent,
-              details: { wrong_part1: grade.wrongPart1Numbers },
-            });
-          }
-        }}
-      />
+      {isDossierOpen && (
+        <Suspense fallback={null}>
+          <ExamDossierModal
+            doc={selectedDossierDoc}
+            isOpen={isDossierOpen}
+            onClose={() => setIsDossierOpen(false)}
+            isBookmarked={selectedDossierDoc ? bookmarkedIds.has(selectedDossierDoc.id) : false}
+            onToggleBookmark={(id) => {
+              const isB = bookmarkedIds.has(id);
+              toggleBookmarkExam(id);
+              setBookmarkedIds(new Set(getBookmarkedExamIds()));
+              if (!isB) {
+                showSuccess('Đã lưu đề thi vào Tủ Sách Cá Nhân!', 'Tủ Sách');
+              } else {
+                showInfo('Đã bỏ lưu khỏi Tủ Sách.', 'Tủ Sách');
+              }
+            }}
+            apiBase={getApiBaseUrl()}
+            botOnline={botStatus.online}
+            initialTab={dossierInitialTab}
+            onCompleteExam={(docId, minutesSpent, _summary, grade) => {
+              triggerStudyCheckin('exam_complete', minutesSpent);
+              void recordExamAttemptTurso({
+                doc_id: docId,
+                subject: String(documentsList.find((d) => Number(d.id) === docId)?.subject || ''),
+                score_10: grade ? grade.totalScore10 : 0,
+                raw_earned: grade ? grade.rawEarnedPoints : 0,
+                raw_max: grade ? grade.rawMaxPoints : 0,
+                correct_count: grade ? grade.correctCount : 0,
+                duration_minutes: minutesSpent,
+                attempt_key: `${docId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                details: grade ? { wrong_part1: grade.wrongPart1Numbers, is_partial_key: grade.isPartialKey } : { ungraded: true },
+              });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Thanh Tìm Kiếm Siêu Tốc & Lệnh Nhanh (Ctrl+K / ⌘K) */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        documents={documentsList}
-        onSelectExam={(doc) => openExamModal(doc, 'pdf_reader')}
-        onNavigateTab={(tab) => handleTabChange(tab)}
-        onNavigateHome={onBackToHome}
-        onTriggerRandomExam={handleInstantPracticePick}
-      />
+      {isCommandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            documents={documentsList}
+            onSelectExam={(doc) => openExamModal(doc, 'pdf_reader')}
+            onNavigateTab={(tab) => handleTabChange(tab)}
+            onNavigateHome={onBackToHome}
+            onTriggerRandomExam={handleInstantPracticePick}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -9,6 +9,7 @@
 
 import { getApiBaseUrl, DEFAULT_VERCEL_URL, API_FETCH_HEADERS } from './apiConfig';
 import { getDiscordAccessToken } from './discordAuth';
+import type { SrsMistakeCard } from './moetScoring';
 
 export const DISCORD_DATABASE_CHANNEL_ID = '1556682296235393034';
 
@@ -499,7 +500,7 @@ export function parseQuestionsFromRawTextClient(rawText: string): {
     for (let i = 0; i < 4; i++) {
       const ch = tfm[i + 2].toUpperCase();
       const isTrue = ch === 'Đ' || ch === 'D' || ch === 'T';
-      answer_keys[`tf_${qn}_${subKeys[i]}`] = isTrue ? 'T' : 'F';
+      answer_keys[`tf_${qn}_${subKeys[i]}`] = isTrue ? 'Đ' : 'S';
     }
   }
 
@@ -656,7 +657,7 @@ export async function requestAiTutorGuidance(params: {
 }
 
 // ============================================================================
-// LEARNING SYSTEM — exam attempts / course progress / enrollment
+// LEARNING SYSTEM — exam attempts / course progress / enrollment / srs
 // ============================================================================
 
 export interface ExamAttemptPayload {
@@ -670,6 +671,7 @@ export interface ExamAttemptPayload {
   correct_count: number;
   duration_minutes: number;
   details?: unknown;
+  attempt_key?: string;
 }
 
 /** POST /api/study/exam_attempts — lưu kết quả bài thi lên Turso (cần Bearer Discord) */
@@ -780,6 +782,46 @@ export async function enrollCourseTurso(courseId: string, pathId = ''): Promise<
       10000
     );
     return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}
+
+/** GET /api/study/srs — trả null khi lỗi để phân biệt với cloud rỗng */
+export async function fetchSrsCardsTurso(): Promise<SrsMistakeCard[] | null> {
+  const token = getDiscordAccessToken();
+  if (!token) return null;
+  try {
+    const data = await fetchCloudApi<{ success?: boolean; cards?: SrsMistakeCard[] }>(
+      '/api/study/srs',
+      { headers: { Authorization: `Bearer ${token}` } },
+      10000
+    );
+    return data?.success && Array.isArray(data.cards) ? data.cards : null;
+  } catch {
+    return null;
+  }
+}
+
+/** POST /api/study/srs — đồng bộ theo batch tối đa 30 thẻ */
+export async function upsertSrsCardsTurso(cards: SrsMistakeCard[]): Promise<boolean> {
+  const token = getDiscordAccessToken();
+  if (!token || cards.length === 0) return false;
+  try {
+    for (let i = 0; i < cards.length; i += 30) {
+      const batch = cards.slice(i, i + 30);
+      const data = await fetchCloudApi<{ success?: boolean }>(
+        '/api/study/srs',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ cards: batch }),
+        },
+        10000
+      );
+      if (!data?.success) return false;
+    }
+    return true;
   } catch {
     return false;
   }

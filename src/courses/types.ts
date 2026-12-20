@@ -75,10 +75,17 @@ export interface CourseItem {
   updatedAt: string;
 }
 
+export interface LearningPath {
+  id: string;
+  title: string;
+  courseIds: string[];
+}
+
 export interface CoursesCatalogPayload {
   version: string;
   updatedAt: string;
   repoUrl: string;
   subjects: CourseSubjectMeta[];
   courses: CourseItem[];
+  paths?: LearningPath[];
 }

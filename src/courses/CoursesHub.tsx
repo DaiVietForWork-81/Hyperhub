@@ -5,7 +5,7 @@
  *   https://github.com/DaiVietForWork-81/khoahoc
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   GraduationCap,
   BookOpen,
@@ -30,8 +30,12 @@ import {
   KHOAHOC_REPO_URL,
   getInitialCoursesCatalog,
   fetchRemoteCoursesCatalog,
+  hasUsableLessons,
 } from './coursesCatalog';
-import { CoursePlayer } from './CoursePlayer';
+
+const CoursePlayer = lazy(() =>
+  import('./CoursePlayer').then((m) => ({ default: m.CoursePlayer })),
+);
 
 interface CoursesHubProps {
   /** Callback tùy chọn khi người dùng muốn mở Kho Đề Thi của môn tương ứng trên Hub chính */
@@ -64,6 +68,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
   const [syncedLive, setSyncedLive] = useState<boolean>(false);
   const [selectedSubject, setSelectedSubject] = useState<'ALL' | CourseSubjectId>('ALL');
   const [selectedGrade, setSelectedGrade] = useState<'ALL' | CourseGradeLevel>('ALL');
+  const [selectedPathId, setSelectedPathId] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>('course-toan-12-2025');
   const [activePlayerCourse, setActivePlayerCourse] = useState<CourseItem | null>(null);
@@ -91,8 +96,19 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
     return map;
   }, [catalog.courses]);
 
+  const paths = useMemo(
+    () => (Array.isArray(catalog.paths) ? catalog.paths : []),
+    [catalog.paths],
+  );
+
   const filteredCourses = useMemo(() => {
-    return catalog.courses.filter((course) => {
+    const activePath = selectedPathId !== 'ALL' ? paths.find((p) => p.id === selectedPathId) : undefined;
+    const baseList = activePath
+      ? activePath.courseIds
+          .map((cid) => catalog.courses.find((c) => c.id === cid))
+          .filter((c): c is CourseItem => Boolean(c))
+      : catalog.courses;
+    return baseList.filter((course) => {
       if (selectedSubject !== 'ALL' && course.subjectId !== selectedSubject) return false;
       if (selectedGrade !== 'ALL' && course.grade !== selectedGrade) return false;
       if (searchQuery.trim()) {
@@ -102,7 +118,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       }
       return true;
     });
-  }, [catalog.courses, selectedSubject, selectedGrade, searchQuery]);
+  }, [catalog.courses, paths, selectedPathId, selectedSubject, selectedGrade, searchQuery]);
 
   const getSubjectMeta = (id: CourseSubjectId) =>
     catalog.subjects.find((s) => s.id === id) || catalog.subjects[0];
@@ -226,6 +242,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                 <button
                   key={subj.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() =>
                     setSelectedSubject((prev) => (prev === subj.id ? 'ALL' : subj.id))
                   }
@@ -257,11 +274,45 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       {/* KHUNG DANH MỤC KHÓA HỌC & GIÁO TRÌNH MẪU (UNIFIED SURFACE)            */}
       {/* ===================================================================== */}
       <div className="hh-hub-surface p-5 sm:p-6 space-y-5">
+        {/* Lộ trình học gợi ý (paths[]) */}
+        {paths.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold text-white/65 mr-1">Lộ trình:</span>
+            <button
+              type="button"
+              aria-pressed={selectedPathId === 'ALL'}
+              data-active={selectedPathId === 'ALL'}
+              onClick={() => setSelectedPathId('ALL')}
+              className="hh-hub-chip"
+            >
+              <span>Tất cả lộ trình</span>
+            </button>
+            {paths.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={selectedPathId === p.id}
+                data-active={selectedPathId === p.id}
+                onClick={() => {
+                  setSelectedPathId(p.id);
+                  setSelectedSubject('ALL');
+                  setSelectedGrade('ALL');
+                  setSearchQuery('');
+                }}
+                className="hh-hub-chip"
+              >
+                <span>{p.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Thanh bộ lọc khối lớp & tìm kiếm */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#221a35]">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
+              aria-pressed={selectedSubject === 'ALL'}
               onClick={() => setSelectedSubject('ALL')}
               data-active={selectedSubject === 'ALL'}
               className="hh-hub-chip"
@@ -272,6 +323,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
               <button
                 key={g.id}
                 type="button"
+                aria-pressed={selectedGrade === g.id}
                 onClick={() => setSelectedGrade(g.id)}
                 data-active={selectedGrade === g.id}
                 className="hh-hub-chip"
@@ -285,10 +337,11 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C4A6FF]" />
             <input
               type="text"
+              aria-label="Tìm khóa học"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm khóa học (Toán 12, Đọc hiểu, IELTS, C++...)"
-              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#0D0A14] border border-[#221a35] focus:border-[#FF4FCB] text-[13px] text-white placeholder:text-white/40 focus:outline-none"
+              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#0D0A14] border border-[#221a35] focus:border-[#FF4FCB] text-[13px] text-white placeholder:text-white/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4FCB]/70"
             />
           </div>
         </div>
@@ -377,7 +430,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                       <span className="font-bold text-[#FFB8E6]">
                         Khung chương trình mẫu (Chỉnh sửa tại data/courses.json)
                       </span>
-                      <span className="font-mono text-white/45 tabular-nums">
+                      <span className="font-mono text-white/60 tabular-nums">
                         {course.chapters.length} chương mẫu
                       </span>
                     </div>
@@ -406,7 +459,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                                     )}
                                     <span className="truncate">{ls.title}</span>
                                   </div>
-                                  <span className="font-mono text-white/45 shrink-0 tabular-nums">
+                                  <span className="font-mono text-white/60 shrink-0 tabular-nums">
                                     {ls.durationMinutes}p
                                   </span>
                                 </div>
@@ -429,6 +482,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                 <div className="pt-3 border-t border-[#221a35] flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() =>
                       setExpandedCourseId((prev) => (prev === course.id ? null : course.id))
                     }
@@ -438,11 +492,11 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
                     <span>{isExpanded ? 'Thu gọn khung bài giảng' : 'Xem khung bài giảng'}</span>
                   </button>
 
-                  {course.lessonsCount > 0 && (
+                  {hasUsableLessons(course) && (
                     <button
                       type="button"
                       onClick={() => setActivePlayerCourse(course)}
-                      className="px-3 py-2 rounded-xl bg-[#9B5CFF] hover:bg-[#8B47FF] text-white text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors min-h-[40px]"
+                      className="px-3 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-bold flex items-center gap-1 cursor-pointer transition-colors min-h-[40px]"
                     >
                       <Rocket className="w-3.5 h-3.5" />
                       <span>Vào học</span>
@@ -469,10 +523,13 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       </div>
 
       {activePlayerCourse && (
-        <CoursePlayer
-          course={activePlayerCourse}
-          onClose={() => setActivePlayerCourse(null)}
-        />
+        <Suspense fallback={null}>
+          <CoursePlayer
+            course={activePlayerCourse}
+            pathId={selectedPathId !== 'ALL' ? selectedPathId : ''}
+            onClose={() => setActivePlayerCourse(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

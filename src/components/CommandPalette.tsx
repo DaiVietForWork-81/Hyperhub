@@ -150,11 +150,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Tìm kiếm nhanh Orbit"
-      className="fixed inset-0 z-[9995] flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/82 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-[9995] flex items-start justify-center pt-[min(6rem,8vh)] p-4 bg-black/82 backdrop-blur-md animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-3xl bg-[#100B1A]/98 border border-[#FF3CA6]/35 shadow-2xl shadow-black/80 backdrop-blur-2xl overflow-hidden animate-in zoom-in-95 duration-150 text-[#F8F5FF]"
+        className="w-full max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-[#100B1A]/98 border border-[#FF3CA6]/35 shadow-2xl shadow-black/80 backdrop-blur-2xl overflow-hidden animate-in zoom-in-95 duration-150 text-[#F8F5FF]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
@@ -188,7 +188,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Content List */}
-        <div data-lenis-prevent className="max-h-[380px] overflow-y-auto overscroll-contain p-3 space-y-4">
+        <div data-lenis-prevent className="flex-1 min-h-0 max-h-[380px] overflow-y-auto overscroll-contain p-3 space-y-4">
           {/* Kết quả tìm kiếm đề thi */}
           {query.trim() && (
             <div className="space-y-1">

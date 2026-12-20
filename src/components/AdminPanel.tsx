@@ -1891,7 +1891,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   type="button"
                   onClick={handleAlignRoles}
                   disabled={aligningRoles}
-                  className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
+                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-[#C6F24E]" />
@@ -1903,7 +1903,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   type="button"
                   onClick={() => handleRefreshDiscordPanels('all')}
                   disabled={refreshingPanels}
-                  className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
+                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
@@ -1915,7 +1915,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   type="button"
                   onClick={handleHotReload}
                   disabled={reloadingBot}
-                  className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
+                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <RefreshCw className={`w-3.5 h-3.5 text-[#F59E0B] ${reloadingBot ? 'animate-spin' : ''}`} />
@@ -1927,7 +1927,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   type="button"
                   onClick={handleFullSystemSync}
                   disabled={syncingSystem}
-                  className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
+                  className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <Cloud className="w-3.5 h-3.5 text-[#3FC07A]" />
@@ -2486,7 +2486,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <button
                       onClick={() => fetchMembers(memberSearch, selectedGuildId, true)}
                       disabled={loadingMembers}
-                      className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 self-start cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 self-start cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingMembers ? 'animate-spin' : ''}`} />
                       <span>Làm mới</span>
@@ -2847,7 +2847,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                             `Đã chọn tự động ${duplicateDocsCount} bản sao đề thi trùng lặp để bạn xử lý hoặc xóa 1-Click!`
                           );
                         }}
-                        className="h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] ring-1 ring-[#45341B] text-[#FCD34D] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer tabular-nums"
+                        className="h-9 sm:h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] ring-1 ring-[#45341B] text-[#FCD34D] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer tabular-nums"
                       >
                         <Layers className="w-3.5 h-3.5" />
                         <span>Chọn {duplicateDocsCount} bản trùng lặp</span>
@@ -2872,7 +2872,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         await fetchDocs();
                       }}
                       disabled={loadingDocs}
-                      className="h-8 px-3 rounded-lg bg-[#13261C] hover:bg-[#1B3527] ring-1 ring-[#23422D] text-[#3FC07A] text-xs font-semibold flex items-center gap-1.5 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#13261C] hover:bg-[#1B3527] ring-1 ring-[#23422D] text-[#3FC07A] text-xs font-semibold flex items-center gap-1.5 cursor-pointer tabular-nums"
                       title="Mỗi 45s Bot sẽ tự động quét & chuẩn hóa các đề đã tổng hợp trong kho"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
@@ -2896,7 +2896,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                         await fetchDocs();
                       }}
                       disabled={loadingDocs}
-                      className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingDocs ? 'animate-spin' : ''}`} />
                       <span>Đồng bộ Kho Đề</span>
@@ -3068,7 +3068,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={submitting || bulkScanningDocs}
                       onClick={handleBulkScanDocs}
-                      className="h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] text-[#FCD34D] ring-1 ring-[#45341B] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#281F12] hover:bg-[#382B19] text-[#FCD34D] ring-1 ring-[#45341B] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
                       title="Quét tự động nội dung & chuẩn hóa nhãn phân loại cho các đề đang chọn"
                     >
                       <Sparkles className={`w-3.5 h-3.5 ${bulkScanningDocs ? 'animate-spin' : ''}`} />
@@ -3082,7 +3082,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={submitting}
                       onClick={() => handleBulkDocsAction('update')}
-                      className="h-8 px-3 rounded-lg bg-[#3FC07A] hover:bg-[#4CD088] text-[#0B0911] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#3FC07A] hover:bg-[#4CD088] text-[#0B0911] text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Áp dụng ({selectedDocIds.size})</span>
@@ -3091,7 +3091,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       type="button"
                       disabled={submitting}
                       onClick={() => handleBulkDocsAction('delete')}
-                      className="h-8 px-3 rounded-lg bg-[#E5566F] hover:bg-[#F0657D] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#E5566F] hover:bg-[#F0657D] text-white text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Xóa ({selectedDocIds.size})</span>
@@ -3286,21 +3286,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={() => handleRefreshDiscordPanels('info')}
                     disabled={refreshingPanels}
-                    className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #info
                   </button>
                   <button
                     onClick={() => handleRefreshDiscordPanels('intake')}
                     disabled={refreshingPanels}
-                    className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #nộp-tài-liệu
                   </button>
                   <button
                     onClick={() => handleRefreshDiscordPanels('search')}
                     disabled={refreshingPanels}
-                    className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-[#E2E2E2] cursor-pointer"
                   >
                     #lấy-tài-liệu
                   </button>
@@ -3322,7 +3322,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       <button
                         type="button"
                         onClick={() => setNewChannelKind('text')}
-                        className={`h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
+                        className={`h-9 sm:h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
                           newChannelKind === 'text'
                             ? 'bg-[#142234] text-[#38BDF8] ring-[#233B59]'
                             : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
@@ -3333,7 +3333,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                       <button
                         type="button"
                         onClick={() => setNewChannelKind('voice')}
-                        className={`h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
+                        className={`h-9 sm:h-8 rounded-lg text-xs font-semibold ring-1 cursor-pointer ${
                           newChannelKind === 'voice'
                             ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
                             : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
@@ -3463,7 +3463,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <button
                       onClick={() => fetchChannels(selectedGuildId, true)}
                       disabled={loadingChannels}
-                      className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 self-start cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 self-start cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingChannels ? 'animate-spin' : ''}`} />
                       <span>Làm mới</span>
@@ -3938,7 +3938,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setLogSubView('console')}
-                    className={`h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
+                    className={`h-9 sm:h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
                       logSubView === 'console'
                         ? 'bg-[#1B2214] text-[#C6F24E] ring-[#2E3B1E]'
                         : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
@@ -3949,7 +3949,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   </button>
                   <button
                     onClick={() => setLogSubView('audit')}
-                    className={`h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
+                    className={`h-9 sm:h-8 px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ring-1 cursor-pointer tabular-nums ${
                       logSubView === 'audit'
                         ? 'bg-[#281F12] text-[#FCD34D] ring-[#45341B]'
                         : 'bg-[#0B0911] text-[#949494] ring-[#262235]'
@@ -4000,7 +4000,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                     <button
                       onClick={fetchLogs}
                       disabled={loadingLogs}
-                      className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
+                      className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? 'animate-spin' : ''}`} />
                       <span>Tải lại</span>
@@ -4010,7 +4010,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, onRefreshParent
                   <button
                     onClick={fetchAuditLogs}
                     disabled={loadingAudit}
-                    className="h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-[#161421] hover:bg-[#1E1B2B] ring-1 ring-[#262235] text-xs font-medium text-white flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingAudit ? 'animate-spin' : ''}`} />
                     <span>Làm mới Audit Log</span>
