@@ -389,6 +389,17 @@
   }
   [data-parallax] { transform: none !important; }
   .hh-toast-in { animation: none !important; }
+  .animate-in,
+  .hh-modal-backdrop-in,
+  .hh-modal-pop-in,
+  .hh-reveal-in,
+  details[open] > div {
+    animation: none !important;
+    transition: none !important;
+  }
+  :where(.hh-hub-shell, [role='dialog']) :is(button, a, [role='tab']):active {
+    transform: none !important;
+  }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none !important; }
 }
@@ -399,4 +410,57 @@
 }
 .hh-toast-in {
   animation: hh-toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --------------------------------------------------------------------------
+   6. OPEN / PRESS / DISCLOSURE MICRO-INTERACTIONS (GPU transform + opacity)
+   -------------------------------------------------------------------------- */
+@keyframes hh-fade-only {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hh-pop-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes hh-reveal-down {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Kích hoạt thật cho các class animate-in/fade-in/zoom-in-95 đang dùng sẵn trong modal */
+.animate-in.fade-in {
+  animation: hh-fade-only 180ms var(--hh-ease-out) both;
+}
+.animate-in.zoom-in-95 {
+  animation: hh-pop-in 210ms var(--hh-ease-out) both;
+}
+.animate-in.fade-in.zoom-in-95 {
+  animation: hh-pop-in 220ms var(--hh-ease-out) both;
+}
+
+.hh-modal-backdrop-in {
+  animation: hh-fade-only 180ms var(--hh-ease-out) both;
+}
+.hh-modal-pop-in {
+  animation: hh-pop-in 220ms var(--hh-ease-out) both;
+}
+.hh-reveal-in,
+.hh-hub-shell details[open] > div {
+  animation: hh-reveal-down 200ms var(--hh-ease-out) both;
+}
+
+/* Phản hồi nhấn (press/tap) tức thì trên mọi nút/tab/chip trong Hub & Modal */
+:where(.hh-hub-shell, [role='dialog']) :is(button, a, [role='tab']):not(:disabled) {
+  transition-property: transform, background-color, border-color, color, opacity, box-shadow;
+  transition-duration: var(--hh-dur-micro), var(--hh-dur-hover), var(--hh-dur-hover), var(--hh-dur-hover), var(--hh-dur-hover), var(--hh-dur-hover);
+  transition-timing-function: var(--hh-ease-out);
+}
+:where(.hh-hub-shell, [role='dialog']) :is(button, [role='tab']):not(:disabled):active {
+  transform: scale(var(--hh-scale-press));
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.hh-hub-shell) [role='tab']:not([aria-selected='true']):hover {
+    transform: translate3d(0, -1px, 0);
+  }
 }

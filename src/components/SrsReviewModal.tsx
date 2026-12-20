@@ -60,10 +60,10 @@ export const SrsReviewModal: React.FC<SrsReviewModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[9992] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[9992] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm hh-modal-backdrop-in"
     >
       <div
-        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-[#32244d] bg-[#0D0A14] p-5 sm:p-6 shadow-2xl"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-[#32244d] bg-[#0D0A14] p-5 sm:p-6 shadow-2xl hh-modal-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -118,7 +118,7 @@ export const SrsReviewModal: React.FC<SrsReviewModalProps> = ({
             {showAnswer ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
           {showAnswer && (
-            <div className="mt-2.5 rounded-xl bg-[#7C3AED]/15 border border-[#7C3AED]/40 p-3 space-y-1">
+            <div className="mt-2.5 rounded-xl bg-[#7C3AED]/15 border border-[#7C3AED]/40 p-3 space-y-1 hh-reveal-in">
               <p className="text-[11px] text-[#FFB8E6] font-bold uppercase tracking-wider">
                 Đáp án đúng
               </p>

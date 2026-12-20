@@ -350,7 +350,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 hh-modal-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -359,7 +359,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
         aria-modal="true"
         aria-labelledby="course-player-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl bg-[#0B0911] border border-[#32244d] flex flex-col overflow-hidden"
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl bg-[#0B0911] border border-[#32244d] flex flex-col overflow-hidden hh-modal-pop-in"
       >
         {/* Header */}
         <div className="shrink-0 px-4 py-3 border-b border-[#32244d] flex items-center gap-3 bg-[#100B1A]">

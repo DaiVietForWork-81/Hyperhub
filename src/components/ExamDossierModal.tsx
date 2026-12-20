@@ -915,7 +915,7 @@ export const ExamDossierModal: React.FC<ExamDossierModalProps> = ({
             : isWideModal
             ? 'max-w-7xl max-h-[94vh]'
             : 'max-w-2xl max-h-[90vh]'
-        } overflow-y-auto overscroll-contain rounded-3xl bg-[#100B1A]/98 border border-[#FF3CA6]/35 shadow-2xl shadow-black/80 backdrop-blur-2xl p-5 sm:p-7 space-y-5 text-[#F8F5FF] transition-all duration-200`}
+        } overflow-y-auto overscroll-contain rounded-3xl bg-[#100B1A]/98 border border-[#FF3CA6]/35 shadow-2xl shadow-black/80 backdrop-blur-2xl p-5 sm:p-7 space-y-5 text-[#F8F5FF] hh-modal-pop-in`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng modal */}

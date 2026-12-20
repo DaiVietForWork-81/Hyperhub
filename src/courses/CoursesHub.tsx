@@ -425,7 +425,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
 
                 {/* Khung Chương & Bài giảng mẫu (Mở rộng khi bấm) */}
                 {isExpanded && (
-                  <div className="pt-3 border-t border-[#221a35] space-y-2.5">
+                  <div className="pt-3 border-t border-[#221a35] space-y-2.5 hh-reveal-in">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-[#FFB8E6]">
                         Khung chương trình mẫu (Chỉnh sửa tại data/courses.json)
