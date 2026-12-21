@@ -1435,7 +1435,13 @@ const DashboardContent: React.FC<DashboardProps> = ({
     const timer = setInterval(() => {
       checkBotStatus();
     }, 15000);
-    return () => clearInterval(timer);
+    // Khi trình duyệt có mạng lại -> hỏi bot ngay để flush outbox không đợi tick 15s
+    const onOnline = () => checkBotStatus();
+    window.addEventListener('online', onOnline);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', onOnline);
+    };
   }, [checkBotStatus, fetchDocStats]);
 
   // Giải quyết link mở/tải tệp an toàn (khi Bot offline thì ưu tiên link gốc Discord hoặc mở Hồ Sơ AI)

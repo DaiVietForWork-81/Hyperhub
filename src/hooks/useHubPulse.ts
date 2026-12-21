@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getApiBaseUrl, API_FETCH_HEADERS } from '../utils/apiConfig';
-import { getTursoStorageUsage } from '../utils/tursoClient';
+import { getTursoStorageUsage, fetchCloudApi } from '../utils/tursoClient';
 
 /**
  * Trạng thái THẬT của hệ thống HyperHub cho trang chủ:
@@ -19,34 +18,8 @@ export interface HubPulse {
 
 let cache: Promise<HubPulse> | null = null;
 
-const fetchJson = async (path: string): Promise<Record<string, unknown> | null> => {
-  const base = getApiBaseUrl();
-  try {
-    const res = await fetch(`${base}${path}`, {
-      headers: API_FETCH_HEADERS,
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.ok) {
-      return (await res.json()) as Record<string, unknown>;
-    }
-  } catch {
-    // Fallback sang Vercel API nếu gọi Local API bị gián đoạn
-  }
-  if (base && !base.includes('orbit-psi-black.vercel.app')) {
-    try {
-      const res2 = await fetch(`https://orbit-psi-black.vercel.app${path}`, {
-        headers: API_FETCH_HEADERS,
-        signal: AbortSignal.timeout(8000),
-      });
-      if (res2.ok) {
-        return (await res2.json()) as Record<string, unknown>;
-      }
-    } catch {
-      return null;
-    }
-  }
-  return null;
-};
+const fetchJson = (path: string): Promise<Record<string, unknown> | null> =>
+  fetchCloudApi<Record<string, unknown>>(path);
 
 const load = (): Promise<HubPulse> => {
   if (!cache) {

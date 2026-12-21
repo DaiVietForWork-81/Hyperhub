@@ -16,7 +16,7 @@ export const DISCORD_DATABASE_CHANNEL_ID = '1556682296235393034';
 /**
  * Helper gọi API với cơ chế tự động fallback sang Vercel Gateway khi chạy dev local
  */
-async function fetchCloudApi<T = any>(
+export async function fetchCloudApi<T = any>(
   path: string,
   init?: RequestInit,
   timeoutMs = 8000

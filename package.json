@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "tsc -b --noEmit",
+    "test:smoke": "node scripts/smoke-check.mjs",
     "sync:khoahoc": "node scripts/sync-khoahoc.mjs"
   },
   "dependencies": {

@@ -5,6 +5,9 @@
  */
 
 import { createHash, createHmac } from "node:crypto";
+import { Readable } from "node:stream";
+import { buffer as readRawBuffer } from "node:stream/consumers";
+import { pipeline } from "node:stream/promises";
 
 const localEnvVars = {};
 try {
@@ -682,9 +685,12 @@ async function fetchBot(origin, secret, method, path, inputHeaders, payload, tim
   const url = new URL(path, origin);
   const target = url.pathname + url.search;
   const normMethod = String(method || "GET").toUpperCase();
+  const isRawBuffer = Buffer.isBuffer(payload);
   const body =
     ["GET", "HEAD"].includes(normMethod) || payload == null
       ? undefined
+      : isRawBuffer
+      ? payload
       : typeof payload === "string"
       ? payload
       : JSON.stringify(payload);
@@ -703,16 +709,19 @@ async function fetchBot(origin, secret, method, path, inputHeaders, payload, tim
   if (!hop.includes("authorization") && /^Bearer \S+$/.test(inputHeaders?.authorization || "")) {
     headers.set("authorization", inputHeaders.authorization);
   }
-  if (body !== undefined) headers.set("content-type", "application/json");
+  if (body !== undefined) {
+    if (isRawBuffer && typeof inputHeaders?.["content-type"] === "string") {
+      headers.set("content-type", inputHeaders["content-type"]);
+    } else if (!isRawBuffer) {
+      headers.set("content-type", "application/json");
+    }
+  }
 
   const ts = String(Math.floor(Date.now() / 1000));
   headers.set("x-rpc-timestamp", ts);
-  headers.set(
-    "x-rpc-signature",
-    createHmac("sha256", secret)
-      .update(`${ts}:${normMethod}:${target}:0:${body ?? ""}`)
-      .digest("hex")
-  );
+  const mac = createHmac("sha256", secret).update(`${ts}:${normMethod}:${target}:0:`);
+  if (body !== undefined) mac.update(body);
+  headers.set("x-rpc-signature", mac.digest("hex"));
 
   try {
     return await fetch(origin + target, {
@@ -738,6 +747,7 @@ async function sendBotProxyResponse(res, upstream) {
       return res.status(502).json({ error: "Blocked unsafe upstream redirect" });
     }
     res.setHeader("Location", loc);
+    res.setHeader("Cache-Control", "no-store");
     return res.status(status).end();
   }
 
@@ -753,8 +763,20 @@ async function sendBotProxyResponse(res, upstream) {
     if (val) res.setHeader(name, val);
   }
 
-  if (status === 204 || status === 304) {
+  if (status === 204 || status === 304 || !upstream.body) {
     return res.status(status).end();
+  }
+  if (typeof res.writeHead === "function" && typeof res.on === "function") {
+    res.statusCode = status;
+    try {
+      await pipeline(Readable.fromWeb(upstream.body), res);
+    } catch {
+      if (!res.headersSent) {
+        return res.status(502).json({ error: "Upstream stream failed" });
+      }
+      if (!res.writableEnded) res.end();
+    }
+    return undefined;
   }
   const ab = await upstream.arrayBuffer();
   return res.status(status).send(Buffer.from(ab));
@@ -1216,10 +1238,25 @@ function parseQuestionsAndKeys(rawText) {
   return { questions, answer_keys: answerKeys };
 }
 
-async function resolveDocumentFileOnVercel(docId) {
+function isFreshDiscordCdnUrl(urlStr, nowSec) {
+  try {
+    const u = new URL(urlStr);
+    const ex = u.searchParams.get("ex") || "";
+    if (!/^[0-9a-f]+$/i.test(ex)) return false;
+    return parseInt(ex, 16) > nowSec + 60;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveDocumentFileOnVercel(docId, opts = {}) {
+  const skipCdnCache = Boolean(opts.skipCdnCache);
   const resDoc = await executeTurso(
     `SELECT id, title, subject, estimated_level, file_name, file_size_bytes,
-            file_type, channel_id, message_id, jump_url, file_content_base64
+            file_type,
+            NULLIF(CAST(channel_id AS TEXT), '0') AS channel_id,
+            NULLIF(CAST(message_id AS TEXT), '0') AS message_id,
+            jump_url, file_content_base64
      FROM documents_archive WHERE id = ? LIMIT 1`,
     [docId]
   );
@@ -1240,12 +1277,14 @@ async function resolveDocumentFileOnVercel(docId) {
     };
   }
 
-  // 2. Kiểm tra cache signed Discord CDN URL trong bot_kv_store (hợp lệ trong 12 giờ)
+  // 2. Chỉ dùng cache signed Discord CDN URL khi tham số hex `ex` còn hạn (> 60s)
   let directUrl = null;
-  const kvCdn = await getKvValue(`doc_cdn_${docId}`);
   const nowSec = Math.floor(Date.now() / 1000);
-  if (kvCdn && kvCdn.data?.direct_url && nowSec - kvCdn.updated_at < 43200) {
-    directUrl = kvCdn.data.direct_url;
+  if (!skipCdnCache) {
+    const kvCdn = await getKvValue(`doc_cdn_${docId}`);
+    if (kvCdn && kvCdn.data?.direct_url && isFreshDiscordCdnUrl(kvCdn.data.direct_url, nowSec)) {
+      directUrl = kvCdn.data.direct_url;
+    }
   }
 
   // 3. Gọi thẳng Discord REST API trên kênh lưu trữ vô hạn 1556682296235393034 để lấy link CDN mới nhất
@@ -1342,8 +1381,8 @@ export default async function handler(req, res) {
   const pathname = parsedUrl.pathname.replace(/\/+$/, "") || "/api/status";
   const searchParams = parsedUrl.searchParams;
 
-  // Tắt hoàn toàn Admin Hub trên bản test Vercel (Admin Hub chỉ chạy trên server Bot hợp nhất)
-  if (process.env.VERCEL === "1" && (pathname === "/api/admin" || pathname.startsWith("/api/admin/"))) {
+  // Tắt hoàn toàn Admin Hub & System routes trên bản test Vercel (chỉ chạy trên server Bot hợp nhất)
+  if (process.env.VERCEL === "1" && /^\/api\/(?:admin|system)(?:\/|$)/.test(pathname)) {
     return res.status(404).json({
       error: "Admin Hub disabled on Vercel",
       message: "Admin Hub đã được tắt trên Vercel; vui lòng dùng trên server Bot chính.",
@@ -1360,6 +1399,39 @@ export default async function handler(req, res) {
       retry_after_sec: rateCheck.retryAfterSec || 30,
       security_layer: "Layer-2-RateLimiter-WAF",
     });
+  }
+
+  // Giữ nguyên byte gốc multipart/form-data khi proxy upload sang Bot (tránh ép sang JSON)
+  if (
+    BOT_API_ORIGIN &&
+    pathname === "/api/documents/upload" &&
+    req.method === "POST" &&
+    /^multipart\/form-data\b/i.test(String(req.headers["content-type"] || ""))
+  ) {
+    if (!BOT_RPC_SECRET) {
+      return res.status(503).json({
+        error: "Backend not configured",
+        message: "BOT_RPC_SECRET chưa được cấu hình trên máy chủ.",
+      });
+    }
+    const rawBody = await readRawBuffer(req);
+    const proxyHeaders = { ...req.headers };
+    if (!proxyHeaders.authorization) {
+      const cookies = parseCookies(req);
+      if (cookies?.orbit_session) {
+        proxyHeaders.authorization = `Bearer ${String(cookies.orbit_session).trim()}`;
+      }
+    }
+    const upstream = await fetchBot(
+      BOT_API_ORIGIN,
+      BOT_RPC_SECRET,
+      "POST",
+      pathname + (parsedUrl.search || ""),
+      proxyHeaders,
+      rawBody,
+      25_000
+    );
+    return await sendBotProxyResponse(res, upstream);
   }
 
   // Layer 6: Deep Input Sanitization on Write Payloads
@@ -2244,24 +2316,37 @@ export default async function handler(req, res) {
       }
 
       if (resolved.directUrl && resolved.directUrl.startsWith("http")) {
-        try {
-          const cdnResp = await fetch(resolved.directUrl);
-          if (cdnResp.ok) {
-            const arrBuf = await cdnResp.arrayBuffer();
-            const buf = Buffer.from(arrBuf);
-            res.setHeader("Content-Type", isPdfFile ? "application/pdf" : (cdnResp.headers.get("content-type") || contentType));
-            res.setHeader(
-              "Content-Disposition",
-              `${isInline ? "inline" : "attachment"}; filename="${safeName}"`
-            );
-            res.setHeader(
-              "Cache-Control",
-              "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
-            );
-            return res.status(200).send(buf);
+        let activeUrl = resolved.directUrl;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const cdnResp = await fetch(activeUrl);
+            if (cdnResp.ok) {
+              const arrBuf = await cdnResp.arrayBuffer();
+              const buf = Buffer.from(arrBuf);
+              res.setHeader("Content-Type", isPdfFile ? "application/pdf" : (cdnResp.headers.get("content-type") || contentType));
+              res.setHeader(
+                "Content-Disposition",
+                `${isInline ? "inline" : "attachment"}; filename="${safeName}"`
+              );
+              res.setHeader(
+                "Cache-Control",
+                "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+              );
+              return res.status(200).send(buf);
+            }
+            if ((cdnResp.status === 403 || cdnResp.status === 404) && attempt === 0) {
+              const refreshed = await resolveDocumentFileOnVercel(docId, { skipCdnCache: true });
+              if (refreshed?.directUrl && refreshed.directUrl !== activeUrl) {
+                activeUrl = refreshed.directUrl;
+                continue;
+              }
+            }
+            break;
+          } catch {
+            break;
           }
-        } catch {}
-        return res.redirect(302, resolved.directUrl);
+        }
+        return res.status(502).json({ error: "Liên kết tải Discord CDN tạm thời không khả dụng" });
       }
 
       
