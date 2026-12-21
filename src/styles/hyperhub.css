@@ -1301,6 +1301,32 @@ body {
   .hh-dream-score { margin: 0; font-size: 16px; font-weight: 600; color: var(--hh-violet-2); }
   .hh-dream-quote { margin: 8px 0; padding: 12px 16px; border-radius: 10px; background: var(--hh-surface-2); font-size: 16px; line-height: 1.6; color: var(--hh-text-2); }
 
+  .hh-bg-music-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 210;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    background: rgba(19, 24, 44, .86);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease;
+  }
+  .hh-bg-music-toggle[data-playing='true'] { border-color: rgba(255, 79, 203, .55); background: rgba(29, 20, 48, .88); }
+  .hh-bg-music-toggle:hover { background: rgba(34, 26, 56, .94); }
+  .hh-bg-music-toggle:active { transform: scale(0.96); }
+  .hh-bg-music-toggle:focus-visible { outline: 2px solid var(--hh-petal); outline-offset: 2px; }
+
   .hh-dream-scene {
     position: fixed;
     inset: 0;
@@ -1355,7 +1381,6 @@ body {
   .hh-dream-scene-note p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
   .hh-dream-scene-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .hh-dream-scene-actions button { min-height: 44px; padding: 0 18px; border-radius: 10px; background: #172e50; color: white; font-weight: 700; cursor: pointer; }
-  .hh-dream-scene-actions button:first-child { background: rgba(16, 35, 58, .72); }
   .hh-dream-scene-own { position: absolute; top: 38%; left: 48%; z-index: 1; animation: hh-scene-own-flight 9s ease-in-out infinite alternate; }
   .hh-scene-crane { display: block; width: 66px; height: auto; filter: drop-shadow(0 4px 5px rgba(27, 64, 96, .3)); }
   .hh-scene-crane--own { width: clamp(120px, 15vw, 210px); height: auto; filter: drop-shadow(0 8px 10px rgba(27, 64, 96, .35)); }
