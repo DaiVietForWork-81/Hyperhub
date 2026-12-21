@@ -47,6 +47,7 @@ Web/
 ├── src/             # React components, hooks, context, motion, styles, utils
 ├── scripts/         # smoke-check.mjs, sync-khoahoc.mjs
 ├── bridge/          # discord_client.py, bot_client.py (dùng bởi Bot/tests/)
+├── web_config.py    # cấu hình cho bridge/*
 └── vercel.json      # Deploy config (test preview, tắt Admin Hub)
 ```
 
