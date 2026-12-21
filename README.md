@@ -6,16 +6,17 @@ Nền tảng web kho đề thi, làm đề online, chuỗi ngày học. Đồng 
 |-----|---------|
 | Live | https://orbit-psi-black.vercel.app |
 | Frontend | React 19 + Vite 6 + Tailwind 4 + TypeScript |
-| Backend | Vercel Serverless (`api/index.js`) + Turso (libSQL) |
-| Local | Flask (`app.py`) + Discord Bot (`Bot/bot.py`) |
+| Backend | Bot API Bridge hợp nhất (`Bot/services/api_bridge.py` serve `Web/dist` + SQLite `data/bot.db` + backup 30s Discord `#database`) |
+| Test deploy | Vercel (`*.vercel.app`) — tự tắt Admin Hub, giữ Web chính để test |
 
 ## Khởi chạy
 
 ```powershell
 cd Web
 npm install
-npm run dev   # localhost:3000
-npm run build # dist/
+npm run dev        # localhost:3000
+npm run build      # dist/ (Bot tự serve từ đây)
+npm run test:smoke # regression check 0 dependency
 ```
 
 ## API (`/api/*` → `api/index.js`)
@@ -44,9 +45,9 @@ Web/
 ├── api/index.js     # Vercel gateway
 ├── vercel.json      # Rewrites, CSP, headers
 ├── src/             # React components, hooks, context, motion, styles, utils
-├── bridge/          # discord_client.py, bot_client.py
-├── app.py           # Flask local (tùy chọn)
-└── vercel.json      # Deploy config
+├── scripts/         # smoke-check.mjs, sync-khoahoc.mjs
+├── bridge/          # discord_client.py, bot_client.py (dùng bởi Bot/tests/)
+└── vercel.json      # Deploy config (test preview, tắt Admin Hub)
 ```
 
 Deploy: push `main`, Vercel tự build.

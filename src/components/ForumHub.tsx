@@ -781,7 +781,7 @@ export const ForumHub: React.FC<ForumHubProps> = ({ user, onRequireAuth }) => {
                 {/* Khung nhập tin nhắn bình luận đồng bộ trực tiếp vào Thread Discord */}
                 <form
                   onSubmit={handleSendReply}
-                  className="pt-3 border-t border-[#221a35] space-y-2.5"
+                  className="pt-3 pb-20 sm:pb-0 border-t border-[#221a35] space-y-2.5"
                 >
                   <label className="block text-[13px] font-bold text-white/75">
                     Gửi tin nhắn thảo luận (Đồng bộ trực tiếp vào chủ đề này trên Discord)
