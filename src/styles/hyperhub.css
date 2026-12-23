@@ -684,6 +684,13 @@ body {
     color: var(--hh-text-2);
     background: var(--hh-surface-2);
   }
+  @keyframes hh-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(1.14); }
+  }
+  .hh-status[data-state='checking'] .hh-status-dot {
+    animation: hh-dot-pulse 2.4s ease-in-out infinite;
+  }
 
   /* Dòng chảy môn học: dọc trên desktop, ngang trên mobile */
   .hh-hero-streams {
@@ -1249,6 +1256,12 @@ body {
   .hh-feature-list svg { width: 17px; height: 17px; flex-shrink: 0; }
   .hh-channel--discord .hh-feature-list svg { color: var(--hh-petal); }
   .hh-channel--messenger .hh-feature-list svg { color: var(--hh-coral); }
+  .hh-channel {
+    transition: transform var(--hh-dur-hover) var(--hh-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hh-channel:hover { transform: translate3d(0, -2px, 0); }
+  }
 
   .hh-join-transition {
     position: fixed;
@@ -1286,11 +1299,11 @@ body {
   .hh-join-transition-card h3 { margin: 10px 0; font-size: clamp(22px, 5vw, 28px); line-height: 1.2; }
   .hh-join-transition-card > p:not(.hh-join-transition-kicker) { color: var(--hh-text-2); }
   .hh-join-transition-progress { height: 4px; margin: 24px 0; overflow: hidden; border-radius: 999px; background: var(--hh-surface-2); }
-  .hh-join-transition-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--hh-petal), var(--hh-violet-2)); animation: hh-join-progress 1100ms linear both; }
+  .hh-join-transition-progress span { display: block; height: 100%; transform-origin: left center; background: linear-gradient(90deg, var(--hh-petal), var(--hh-violet-2)); animation: hh-join-progress 1100ms linear both; }
   .hh-join-transition-card button { min-height: 44px; padding: 0 18px; border-radius: 10px; color: var(--hh-text); background: var(--hh-surface-2); cursor: pointer; }
   @keyframes hh-join-fade { from { opacity: 0; } }
-  @keyframes hh-join-pulse { to { transform: scale(1.08); box-shadow: 0 0 52px rgba(255, 79, 203, 0.55); } }
-  @keyframes hh-join-progress { from { width: 0; } to { width: 100%; } }
+  @keyframes hh-join-pulse { to { transform: scale(1.06); } }
+  @keyframes hh-join-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   /* Sáng lập */
   .hh-tilt {
@@ -1862,6 +1875,28 @@ body {
     color: #ffffff;
     background: rgba(214, 31, 121, 0.32);
   }
+  .hh-cd-mode-btn,
+  .hh-cd-cohort-btn {
+    transition:
+      color var(--hh-dur-hover) var(--hh-ease-soft),
+      background-color var(--hh-dur-hover) var(--hh-ease-soft),
+      transform var(--hh-dur-micro) var(--hh-ease-soft);
+  }
+  .hh-cd-mode-btn:hover,
+  .hh-cd-cohort-btn:hover { transform: translate3d(0, -1px, 0); }
+  .hh-cd-mode-btn:active,
+  .hh-cd-cohort-btn:active { transform: scale(0.97); }
+  .hh-cd-session {
+    transition:
+      background-color var(--hh-dur-hover) var(--hh-ease-soft),
+      transform var(--hh-dur-hover) var(--hh-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hh-cd-session:hover {
+      background: #2c1f47;
+      transform: translate3d(0, -2px, 0);
+    }
+  }
 
   .hh-cd-grid {
     display: grid;
@@ -2080,7 +2115,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hh-menu-icon svg,
   .hh-scroll-cue-icon,
-  .hh-btn-spinner {
+  .hh-btn-spinner,
+  .hh-status[data-state='checking'] .hh-status-dot,
+  .hh-join-transition-orbit,
+  .hh-join-transition-progress span {
     animation: none !important;
   }
   .hh-hub-chip {

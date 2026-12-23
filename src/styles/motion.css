@@ -81,14 +81,13 @@
   .hh-motion [data-reveal='slide-l'] { transform: translate3d(-28px, 0, 0); }
   .hh-motion [data-reveal='slide-r'] { transform: translate3d(28px, 0, 0); }
 
-  /* panel: khối lớn / minh họa - clip + scale */
+  /* panel: khối lớn / minh họa - opacity + rise + scale (GPU-only, tránh repaint clip-path) */
   .hh-motion [data-reveal='panel'] {
     opacity: 0;
-    clip-path: inset(0 0 14% 0 round 28px);
-    transform: scale(0.985);
-    transition-property: opacity, clip-path, transform;
-    transition-duration: var(--hh-dur-enter), 720ms, 720ms;
-    transition-timing-function: var(--hh-ease-soft), var(--hh-ease-out), var(--hh-ease-out);
+    transform: translate3d(0, var(--hh-rise-md), 0) scale(0.985);
+    transition-property: opacity, transform;
+    transition-duration: var(--hh-dur-enter), var(--hh-dur-section);
+    transition-timing-function: var(--hh-ease-soft), var(--hh-ease-out);
   }
 
   /* draw: đường kẻ / divider vẽ dần */
@@ -113,7 +112,7 @@
     transition-property: opacity, transform;
     transition-duration: var(--hh-dur-enter), var(--hh-dur-section);
     transition-timing-function: var(--hh-ease-soft), var(--hh-ease-out);
-    transition-delay: calc(var(--hh-delay) + var(--i, 0) * var(--hh-stagger-tight));
+    transition-delay: calc(var(--hh-delay) + min(var(--i, 0), 12) * var(--hh-stagger-tight));
   }
 
   /* Trạng thái đã reveal */
@@ -121,7 +120,6 @@
     opacity: 1;
     transform: none;
   }
-  .hh-motion [data-reveal='panel'][data-revealed='true'] { clip-path: inset(-48px -48px -48px -48px round 0); }
   .hh-motion [data-reveal='pixel'][data-revealed='true'] .hh-pixel-inner { clip-path: inset(-50% -50% -50% -2%); }
   .hh-motion [data-reveal='words'][data-revealed='true'] .hh-word-inner {
     opacity: 1;
@@ -164,7 +162,7 @@
   }
 
   .hh-motion .hh-intro-fade { animation: hh-intro-fade 600ms var(--hh-ease-soft) both; animation-delay: var(--d, 0ms); }
-  .hh-motion .hh-intro-rise { animation: hh-intro-rise var(--hh-dur-section) var(--hh-ease-out) both; animation-delay: var(--d, 0ms); }
+  .hh-motion .hh-intro-rise { animation: hh-intro-rise var(--hh-dur-enter) var(--hh-ease-out) both; animation-delay: var(--d, 0ms); }
   .hh-motion .hh-intro-pixel { animation: hh-intro-pixel 560ms var(--hh-steps-pixel) both; animation-delay: var(--d, 0ms); }
   .hh-motion .hh-intro-words .hh-word-inner {
     animation: hh-intro-word var(--hh-dur-section) var(--hh-ease-out) both;
@@ -395,6 +393,12 @@
   }
   [data-parallax] { transform: none !important; }
   .hh-toast-in { animation: none !important; }
+  .hh-ambient-canvas,
+  .hh-view-stage,
+  .hh-view-enter {
+    transition: none !important;
+    animation: none !important;
+  }
   .animate-in,
   .hh-modal-backdrop-in,
   .hh-modal-pop-in,

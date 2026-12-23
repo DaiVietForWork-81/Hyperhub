@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Bot, Headphones, BellRing, Smartphone, Users } from 'lucide-react';
+import { ExternalLink, BellRing, Smartphone, Users } from 'lucide-react';
 import { Reveal } from './hh/Reveal';
 import { SpotSurface, PixelButton } from './hh/Controls';
 import { DiscordGlyph, MessengerGlyph } from './hh/BrandGlyphs';
-import { useHubPulse } from '../hooks/useHubPulse';
 
 /**
- * CONNECT · Kênh cộng đồng chính thức: Discord (chính) và Messenger.
- * Trạng thái bot trên thẻ Discord là dữ liệu thật từ /api/status.
+ * CONNECT · Kênh cộng đồng chính thức: Discord và Messenger.
  */
 export const CommunityChannels: React.FC = () => {
-  const pulse = useHubPulse();
   const [destination, setDestination] = useState<'Discord' | 'Messenger' | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -60,19 +57,16 @@ export const CommunityChannels: React.FC = () => {
               <h4 className="hh-card-title hh-card-title--lg" style={{ margin: 0 }}>Máy chủ Discord Orbit</h4>
             </div>
             <p className="hh-card-text">
-              Trung tâm học tập sôi động: kho đề thi chọn lọc, phòng học Lo-fi voice 24/7, chuyên mục theo từng môn và các
-              buổi thi thử định kỳ.
+              Cộng đồng ôn thi trên Discord — máy chủ đang hoàn thiện.
             </p>
             <div className="mb-3">
-              <span className="hh-status hh-status--compact" data-state={pulse.bot}>
+              <span className="hh-status hh-status--compact" data-state="checking">
                 <span className="hh-status-dot" aria-hidden="true" />
-                Hoạt động 24/7
+                Đang hoàn thiện
               </span>
             </div>
             <ul className="hh-feature-list">
-              <li><Bot aria-hidden="true" />Tra cứu &amp; bốc đề luyện tập 24/7</li>
-              <li><Headphones aria-hidden="true" />Phòng học voice Pomodoro &amp; Lo-fi</li>
-              <li><Users aria-hidden="true" />Cộng đồng học sinh, sinh viên văn minh</li>
+              <li><Users aria-hidden="true" />Cộng đồng ôn thi</li>
             </ul>
             <PixelButton
               variant="discord"
@@ -88,10 +82,10 @@ export const CommunityChannels: React.FC = () => {
         </Reveal>
 
         <Reveal preset="slide-r" delay={120} className="hh-channel-wrap">
-          <SpotSurface className="hh-card hh-channel hh-channel--messenger" data-ui="messenger-channel" spotColor="rgba(0,178,255,0.18)">
+          <SpotSurface className="hh-card hh-card--hero hh-channel hh-channel--messenger" data-ui="messenger-channel" spotColor="rgba(0,178,255,0.18)">
             <div className="flex items-center gap-3 mb-2">
               <span className="hh-channel-logo hh-channel-logo--messenger">
-                <MessengerGlyph className="w-7 h-7" />
+                <MessengerGlyph className="w-8 h-8" />
               </span>
               <h4 className="hh-card-title" style={{ margin: 0 }}>Nhóm chat Messenger</h4>
             </div>

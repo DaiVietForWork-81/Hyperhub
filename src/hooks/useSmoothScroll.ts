@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import Lenis from 'lenis';
-import { ANCHOR_OFFSET } from '../motion/scroll';
+import { ANCHOR_OFFSET, flushScrollFrame } from '../motion/scroll';
 
 declare global {
   interface Window {
@@ -47,6 +47,8 @@ export const useSmoothScroll = (enabled: boolean = true) => {
     let rafId: number;
     function raf(time: number) {
       lenis.raf(time);
+      // Native scroll events fire after Lenis mutates scrollTop; flush here to avoid 1-frame lag.
+      flushScrollFrame();
       rafId = requestAnimationFrame(raf);
     }
 

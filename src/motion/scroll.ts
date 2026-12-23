@@ -21,6 +21,15 @@ const schedule = () => {
   if (!frame) frame = requestAnimationFrame(run);
 };
 
+/** Run subscribers immediately inside Lenis rAF so progress/parallax stay locked to the current frame. */
+export const flushScrollFrame = () => {
+  if (frame) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  run();
+};
+
 export const onScrollFrame = (fn: ScrollFn): (() => void) => {
   subscribers.add(fn);
   if (!listening) {

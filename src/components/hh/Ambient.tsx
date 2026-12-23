@@ -107,9 +107,18 @@ export const AmbientField: React.FC<AmbientFieldProps> = ({ mode = 'home' }) => 
     };
 
     draw();
-    window.addEventListener('resize', draw);
+    let resizeRaf = 0;
+    const onResize = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        draw();
+      });
+    };
+    window.addEventListener('resize', onResize);
     return () => {
-      window.removeEventListener('resize', draw);
+      window.removeEventListener('resize', onResize);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
     };
   }, []);
 

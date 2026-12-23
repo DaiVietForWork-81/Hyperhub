@@ -7,23 +7,34 @@
 let observer: IntersectionObserver | null = null;
 let scrollGuardAttached = false;
 let scrollRaf = 0;
+let lastSweep = 0;
+
+const SWEEP_MIN_INTERVAL = 250;
 
 const reveal = (el: Element) => {
   el.setAttribute('data-revealed', 'true');
+  // Clear reveal stagger delay once settled so later hover/press transitions respond instantly.
+  window.setTimeout(() => {
+    (el as HTMLElement).style.transitionDelay = '0ms';
+  }, 1200);
 };
 
 const sweepVisibleUnrevealed = () => {
-  scrollRaf = 0;
   if (typeof window === 'undefined') return;
   const pending = document.querySelectorAll('[data-reveal]:not([data-revealed])');
   if (pending.length === 0) return;
   const triggerBottom = window.innerHeight - 16;
+  // Read all geometry before mutating attributes to avoid interleaved forced reflows.
+  const hits: Element[] = [];
   pending.forEach((el) => {
     const rect = el.getBoundingClientRect();
     if (rect.top <= triggerBottom && rect.bottom >= -160) {
-      reveal(el);
-      observer?.unobserve(el);
+      hits.push(el);
     }
+  });
+  hits.forEach((el) => {
+    reveal(el);
+    observer?.unobserve(el);
   });
 };
 
@@ -32,7 +43,13 @@ const ensureScrollGuard = () => {
   scrollGuardAttached = true;
   const onScroll = () => {
     if (scrollRaf) return;
-    scrollRaf = window.requestAnimationFrame(sweepVisibleUnrevealed);
+    scrollRaf = window.requestAnimationFrame(() => {
+      scrollRaf = 0;
+      const now = performance.now();
+      if (now - lastSweep < SWEEP_MIN_INTERVAL) return;
+      lastSweep = now;
+      sweepVisibleUnrevealed();
+    });
   };
   window.addEventListener('scroll', onScroll, { passive: true });
 };

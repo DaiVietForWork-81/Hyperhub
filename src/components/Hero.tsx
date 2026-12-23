@@ -213,7 +213,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) 
           </h1>
 
           <p className="hh-hero-sub hh-intro-rise" style={{ ['--d' as string]: '360ms' }}>
-            Mỗi người có một quỹ đạo riêng, nhưng chúng ta gặp nhau tại Orbit để ôn đề thực chiến, bứt phá năng lực và cùng nhau tiến xa hơn. Kho đề được thẩm định, bot Discord hỗ trợ 24/7 và lịch thi cập nhật theo ngày.
+            Mỗi người có một quỹ đạo riêng, nhưng chúng ta gặp nhau tại Orbit để ôn đề thực chiến, bứt phá năng lực và cùng nhau tiến xa hơn. Kho đề được thẩm định, cộng đồng ôn thi trên Discord (đang hoàn thiện) và lịch thi cập nhật theo ngày.
           </p>
 
           <ul className="hh-pillars" aria-label="Giá trị cốt lõi của Orbit">
