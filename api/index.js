@@ -3120,6 +3120,16 @@ export default async function handler(req, res) {
           [discordId, cleanCode]
         );
         if (codeRes.rows.length !== 1) {
+          // Structurally distinct fail-closed fallback: retry once via Bot RPC (SQLite/Bot storage) forwarding the verified Bearer token.
+          const accessToken = getDiscordAccessToken(req);
+          const rpcHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+          const rpcCode = await forwardRpcToBot("POST", "/api/account/verify-code", rpcHeaders, { discord_id: discordId, code: cleanCode }, 4500)
+            .catch(() => ({ status: 503, body: {} }));
+          if (rpcCode.status === 200 && rpcCode.body?.verified_code && String(rpcCode.body?.user?.id || "") === discordId) {
+            globalThis._verifyCodeAttempts.delete(discordId);
+            setHttpOnlySessionCookie(res, accessToken);
+            return res.status(200).json(rpcCode.body);
+          }
           attemptInfo.count += 1;
           globalThis._verifyCodeAttempts.set(discordId, attemptInfo);
           return res.status(400).json({

@@ -56,7 +56,7 @@ const TECH_TOPICS = [
 
 const PILLARS = [
   { word: 'LEARN', hint: 'Ôn đề thực chiến', d: 420 },
-  { word: 'GROW', hint: 'Bứt phá năng lực', d: 520 },
+  { word: 'CHILL', hint: 'Giữ nhịp thư giãn', d: 520 },
   { word: 'CONNECT', hint: 'Cùng một quỹ đạo', d: 620 },
 ] as const;
 

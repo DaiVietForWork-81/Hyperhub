@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calendar,
   Clock,
@@ -425,6 +425,7 @@ export const ExamCountdown: React.FC = () => {
   const [selectedCohort, setSelectedCohort] = useState<CohortKey>(() => getNextThptExamInfo().cohortKey);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
   const [quoteIdx, setQuoteIdx] = useState<number>(0);
 
   const handleSelectMode = (mode: ExamMode) => {
@@ -454,6 +455,7 @@ export const ExamCountdown: React.FC = () => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.__lenis?.stop();
+    modalCloseRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsChecklistOpen(false);
@@ -720,6 +722,7 @@ export const ExamCountdown: React.FC = () => {
                 </h3>
               </div>
               <button
+                ref={modalCloseRef}
                 type="button"
                 className="hh-quiet-btn hh-press"
                 onClick={() => setIsChecklistOpen(false)}
