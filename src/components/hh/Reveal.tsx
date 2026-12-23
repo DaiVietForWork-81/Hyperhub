@@ -45,35 +45,3 @@ export function Reveal<T extends React.ElementType = 'div'>({
     </Tag>
   );
 }
-
-/**
- * Tách heading theo TỪ (không theo ký tự) để giữ nguyên dấu thanh tiếng Việt,
- * kerning và khả năng đọc. Không nhân đôi textContent trong DOM để tránh lỗi
- * copy-paste và trình đọc màn hình đọc lặp.
- * `accent`: các từ (theo chỉ số) được tô màu điểm nhấn.
- */
-export const SplitWords: React.FC<{
-  text: string;
-  accent?: number[];
-  accentClassName?: string;
-  startIndex?: number;
-}> = ({ text, accent = [], accentClassName = 'hh-accent-text', startIndex = 0 }) => {
-  const words = text.split(' ');
-  return (
-    <>
-      {words.map((w, i) => (
-        <React.Fragment key={`${w}-${i}`}>
-          <span className="hh-word">
-            <span
-              className={`hh-word-inner${accent.includes(i) ? ` ${accentClassName}` : ''}`}
-              style={{ ['--i' as string]: i + startIndex }}
-            >
-              {w}
-            </span>
-          </span>
-          {i < words.length - 1 ? ' ' : null}
-        </React.Fragment>
-      ))}
-    </>
-  );
-};

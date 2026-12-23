@@ -1,28 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { stripTypeScriptTypes } from 'node:module';
 import { Readable } from 'node:stream';
 
 const root = new URL('../', import.meta.url);
-const read = (path) => readFile(new URL(path, root), 'utf8');
-const loadTs = async (path, transform = (s) => s) => {
-  const source = stripTypeScriptTypes(transform(await read(path)));
-  return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-};
 
 const envKeys = [
   'TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'BOT_API_URL',
   'BOT_RPC_SECRET', 'X_BOT_SECRET', 'DISCORD_TOKEN',
   'DISCORD_BOT_TOKEN', 'VERCEL',
 ];
-const apiConfig = await loadTs('src/utils/apiConfig.ts');
-for (const origin of ['http://192.168.1.213:8080', 'http://192.168.1.213:3000', 'http://localhost:3000', 'https://orbit-psi-black.vercel.app']) {
-  globalThis.window = { location: new URL(origin), localStorage: { getItem: () => null } };
-  assert.equal(apiConfig.getApiBaseUrl(), '', origin);
-}
-delete globalThis.window;
 
 // Exercise the real gateway SRS validator; Discord and Turso are isolated network boundaries.
 delete process.env.BOT_API_URL;
@@ -166,75 +153,5 @@ try {
 } finally {
   if (server.listening) await new Promise((resolve) => server.close(resolve));
 }
-
-const routeSource = await read('src/utils/routeParser.ts');
-async function routes(disabled) {
-  const source = routeSource.replaceAll(
-    'import.meta',
-    `({ env: { VITE_DISABLE_ADMIN: '${disabled}' } })`,
-  );
-  return import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`);
-}
-const normal = await routes(false);
-assert.equal(normal.isAdminHubDisabled(), false);
-assert.equal(normal.parseAppRoute('/admin').tab, 'admin');
-const disabled = await routes(true);
-assert.equal(disabled.isAdminHubDisabled(), true);
-assert.equal(disabled.parseAppRoute('/admin').tab, 'overview');
-globalThis.window = { location: { hostname: 'example.vercel.app' } };
-try {
-  assert.equal(normal.isAdminHubDisabled(), true);
-  assert.equal(normal.parseAppRoute('/admin').tab, 'overview');
-} finally {
-  delete globalThis.window;
-}
-
-const scoring = await loadTs('src/utils/moetScoring.ts', (source) => {
-  const original = "import { getStoredDiscordUser } from './discordAuth';";
-  assert.ok(source.includes(original), 'discordAuth import changed');
-  return source.replace(original, 'const getStoredDiscordUser = () => null;');
-});
-assert.equal(scoring.isShortAnswerMatch('1,01', '1'), true);
-assert.equal(scoring.isShortAnswerMatch('1.011', '1'), false);
-assert.equal(scoring.isShortAnswerMatch('', '0'), false);
-const storedCards = new Map();
-globalThis.window = { localStorage: {
-  getItem: (key) => storedCards.get(key) ?? null,
-  setItem: (key, value) => storedCards.set(key, value),
-} };
-const cardInput = { docId: 0, docTitle: 'Course', subject: 'TOAN', questionNum: 1, questionText: 'Derivative?', correctAnswer: 'A' };
-const courseSource = { courseId: 'course-one', lessonId: 'quiz-one', questionId: 'q1' };
-const firstCard = scoring.saveSrsMistakeCard({ ...cardInput, courseSource });
-const otherCard = scoring.saveSrsMistakeCard({ ...cardInput, courseSource: { ...courseSource, courseId: 'course-two' } });
-assert.notEqual(firstCard.id, otherCard.id);
-assert.equal(scoring.saveSrsMistakeCard({ ...cardInput, courseSource }).mistakeCount, 2);
-assert.equal(scoring.getSrsMistakeCards().length, 2);
-assert.deepEqual(firstCard.courseSource, courseSource);
-delete globalThis.window;
-
-const base = {
-  part1Count: 1,
-  mcqAnswers: { 1: 'a' },
-  tfAnswers: {},
-  shortAnswers: {},
-  answerKeys: { 1: 'A' },
-};
-let grade = scoring.gradeMoet2025Exam({
-  ...base,
-  tfAnswers: { '1_a': true, '1_b': false, '1_c': true, '1_d': false },
-  shortAnswers: { 1: '1,01' },
-  answerKeys: { 1: 'A', tf_1_a: 'T', tf_1_b: 'F', tf_1_c: 'Đ', tf_1_d: 'S', short_1: '1' },
-});
-assert.equal(grade.part2Earned, 1);
-assert.equal(grade.part3Earned, 0.5);
-assert.equal(grade.totalScore10, 10);
-grade = scoring.gradeMoet2025Exam({
-  ...base,
-  part1Count: 2,
-  answerKeys: { 1: 'A', tf_1_a: 'T' },
-});
-assert.equal(grade.isPartialKey, true);
-assert.equal(grade.incompleteTfCount, 1);
-assert.equal(grade.detailsByKey.p2_1, undefined);
 
 console.log('Smoke checks passed');

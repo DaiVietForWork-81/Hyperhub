@@ -6,7 +6,6 @@ import './styles/globals.css';
 import './styles/motion.css';
 import './styles/hyperhub.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ToastProvider } from './context/ToastContext';
 
 // Bật hệ thống scroll-reveal & intro animation (tự tắt khi user chọn Reduced Motion)
 if (
@@ -19,9 +18,7 @@ if (
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
+      <App />
     </ErrorBoundary>
   </React.StrictMode>
 );

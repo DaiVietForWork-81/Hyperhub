@@ -128,5 +128,3 @@ export const AmbientField: React.FC<AmbientFieldProps> = ({ mode = 'home' }) => 
     </div>
   );
 };
-
-export const CursorAura: React.FC<{ subtle?: boolean }> = () => null;

@@ -1,73 +1,46 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Menu, X, ShieldCheck, CheckCircle2, LayoutDashboard, Home, BookOpen, Dices, UploadCloud, GraduationCap, MessageSquare, Volume2, VolumeX } from 'lucide-react';
-import { DiscordUser } from '../utils/discordAuth';
+import { Menu, X, Home, Calendar, Sparkles, MessageSquare, GraduationCap, Volume2, VolumeX, ExternalLink } from 'lucide-react';
 import { PixelMark } from './hh/PixelMark';
-import { useHubPulse } from '../hooks/useHubPulse';
-import { preloadHub } from '../hubLoader';
+import { DiscordGlyph } from './hh/BrandGlyphs';
 import { sound } from '../utils/audio';
-import { onScrollFrame } from '../motion/scroll';
+import { onScrollFrame, scrollToElement } from '../motion/scroll';
 
-type Tab = 'overview' | 'courses' | 'forum' | 'vault' | 'get_exam' | 'submit_doc' | 'admin';
-
-interface NavbarProps {
-  theme?: string;
-  onToggleTheme?: (e?: React.MouseEvent) => void;
-  activeView: 'home' | 'dashboard';
-  activeTab?: Tab;
-  onSelectView: (view: 'home' | 'dashboard', tab?: Tab) => void;
-  user: DiscordUser | null;
-  onOpenAuthModal: () => void;
-}
+const KHOAHOC_URL = 'https://github.com/DaiVietForWork-81/khoahoc';
+const DISCORD_URL = 'https://discord.gg/D34HX87bGe';
 
 interface NavItem {
   key: string;
-  view: 'home' | 'dashboard';
-  tab?: Tab;
+  href: string;
   label: string;
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
+  external?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: 'home', view: 'home', label: 'Trang chủ', mobileLabel: 'Trang chủ', icon: Home },
-  { key: 'courses', view: 'dashboard', tab: 'courses', label: 'Khóa học', mobileLabel: 'Khóa học (Beta • Chưa hoàn thiện)', icon: GraduationCap },
-  { key: 'forum', view: 'dashboard', tab: 'forum', label: 'Diễn đàn', mobileLabel: 'Diễn đàn Orbit', icon: MessageSquare },
-  { key: 'vault', view: 'dashboard', tab: 'vault', label: 'Kho đề', mobileLabel: 'Kho đề thi', icon: BookOpen },
-  { key: 'get_exam', view: 'dashboard', tab: 'get_exam', label: 'Lấy đề', mobileLabel: 'Lấy đề nhanh', icon: Dices },
-  { key: 'submit_doc', view: 'dashboard', tab: 'submit_doc', label: 'Nộp đề', mobileLabel: 'Kho nộp đề', icon: UploadCloud },
-  { key: 'overview', view: 'dashboard', tab: 'overview', label: 'Bảng điều khiển', mobileLabel: 'Bảng điều khiển', icon: LayoutDashboard },
+  { key: 'home', href: '#hero', label: 'Trang chủ', mobileLabel: 'Trang chủ', icon: Home },
+  { key: 'learn', href: '#chapter-learn', label: 'Lịch thi', mobileLabel: 'Lịch thi & đếm ngược', icon: Calendar },
+  { key: 'intro', href: '#community-intro', label: 'Giới thiệu', mobileLabel: 'Giới thiệu Orbit', icon: Sparkles },
+  { key: 'community', href: '#community-channels', label: 'Cộng đồng', mobileLabel: 'Cộng đồng ôn thi', icon: MessageSquare },
+  { key: 'courses', href: KHOAHOC_URL, label: 'Khóa học', mobileLabel: 'Khóa học (Repo riêng)', icon: GraduationCap, external: true },
 ];
 
-const isItemActive = (item: NavItem, view: 'home' | 'dashboard', tab: Tab) => {
-  if (item.view !== view) return false;
-  if (view === 'home') return true;
-  if (item.tab === 'overview') return tab === 'overview' || tab === 'admin';
-  return item.tab === tab;
-};
-
-export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overview', onSelectView, user, onOpenAuthModal }) => {
+export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeKey, setActiveKey] = useState('home');
   const [soundEnabled, setSoundEnabled] = useState(() => sound.isEnabled());
-  const { docCount } = useHubPulse();
 
   const listRef = useRef<HTMLUListElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const toggleRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
-  const activeKey = NAV_ITEMS.find((i) => isItemActive(i, activeView, activeTab))?.key ?? 'home';
-
   useEffect(() => sound.subscribe(setSoundEnabled), []);
 
-  // Thanh tiến trình cuộn 2px GPU-only (0 re-render React, dùng chung onScrollFrame)
   useEffect(() => {
-    if (activeView !== 'home') {
-      if (progressRef.current) progressRef.current.style.transform = 'scaleX(0)';
-      return;
-    }
     return onScrollFrame((scrollY, viewportH) => {
       const el = progressRef.current;
       if (!el) return;
@@ -75,9 +48,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
       const ratio = Math.min(1, Math.max(0, scrollY / max));
       el.style.transform = `scaleX(${ratio.toFixed(4)})`;
     });
-  }, [activeView]);
+  }, []);
 
-  // Nền header: chỉ đổi state khi vượt ngưỡng (không re-render theo từng pixel cuộn)
   useEffect(() => {
     let ticking = false;
     const onScroll = () => {
@@ -94,7 +66,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* ---------- Indicator trượt giữa các mục nav ---------- */
   const moveIndicator = useCallback((key: string, instant = false) => {
     const list = listRef.current;
     const ind = indicatorRef.current;
@@ -120,9 +91,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
     window.addEventListener('resize', onResize);
     document.fonts?.ready.then(() => moveIndicator(activeKey, true)).catch(() => {});
     return () => window.removeEventListener('resize', onResize);
-  }, [activeKey, moveIndicator, docCount]);
+  }, [activeKey, moveIndicator]);
 
-  /* ---------- Mobile drawer: Esc, khóa cuộn, focus ---------- */
   useEffect(() => {
     if (!menuOpen) return;
     const lenis = (window as Window & { __lenis?: { stop: () => void; start: () => void } }).__lenis;
@@ -135,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
       }
     };
     window.addEventListener('keydown', onKey);
-    const id = window.setTimeout(() => drawerRef.current?.querySelector<HTMLElement>('button')?.focus(), 60);
+    const id = window.setTimeout(() => drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus(), 60);
     return () => {
       lenis?.start();
       document.body.style.overflow = '';
@@ -144,26 +114,30 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
     };
   }, [menuOpen]);
 
-  const go = (item: NavItem) => {
+  const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
     sound.playNavSwitch();
     setMenuOpen(false);
-    onSelectView(item.view, item.tab);
+    if (item.external) return;
+    const id = item.href.replace(/^#/, '');
+    const target = document.getElementById(id);
+    if (target) {
+      event.preventDefault();
+      setActiveKey(item.key);
+      scrollToElement(target);
+    }
   };
 
-  const countBadge = (small = false) =>
-    docCount !== null ? (
-      <span className={`hh-nav-badge${small ? ' hh-nav-badge--sm' : ''}`}>
-        {docCount.toLocaleString('vi-VN')}
-        <span className="sr-only"> đề</span>
-      </span>
-    ) : null;
-
   return (
-    <header className="hh-header" data-scrolled={isScrolled || activeView === 'dashboard'} data-menu={menuOpen}>
+    <header className="hh-header" data-scrolled={isScrolled} data-menu={menuOpen}>
       <div className="hh-header-inner">
         <button
           type="button"
-          onClick={() => go(NAV_ITEMS[0])}
+          onClick={() => {
+            sound.playNavSwitch();
+            setMenuOpen(false);
+            setActiveKey('home');
+            scrollToElement(document.getElementById('hero'));
+          }}
           onPointerEnter={() => sound.playHover()}
           className="hh-brand"
           aria-label="Orbit · Về trang chủ"
@@ -179,40 +153,30 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
           <ul ref={listRef} className="hh-nav-list">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const active = item.key === activeKey;
+              const active = item.key === activeKey && !item.external;
               return (
                 <li key={item.key}>
-                  <button
+                  <a
                     ref={(el) => {
                       itemRefs.current[item.key] = el;
                     }}
-                    type="button"
+                    href={item.href}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener noreferrer' : undefined}
                     className="hh-nav-item"
                     aria-current={active ? 'page' : undefined}
                     onPointerEnter={() => {
                       sound.playHover();
                       moveIndicator(item.key);
-                      if (item.view === 'dashboard') preloadHub();
                     }}
-                    onFocus={() => {
-                      moveIndicator(item.key);
-                      if (item.view === 'dashboard') preloadHub();
-                    }}
+                    onFocus={() => moveIndicator(item.key)}
                     onBlur={() => moveIndicator(activeKey)}
-                    onClick={() => go(item)}
+                    onClick={(e) => handleNavClick(e, item)}
                   >
                     <Icon className="hh-nav-icon" aria-hidden="true" />
                     <span>{item.label}</span>
-                    {item.key === 'courses' && (
-                      <span
-                        className="ml-1 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                        title="Phiên bản thử nghiệm Beta (Chưa hoàn thiện)"
-                      >
-                        Beta
-                      </span>
-                    )}
-                    {item.key === 'vault' && countBadge(true)}
-                  </button>
+                    {item.external && <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />}
+                  </a>
                 </li>
               );
             })}
@@ -236,43 +200,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
             )}
           </button>
 
-          {user ? (
-            <button
-              type="button"
-              onClick={() => {
-                sound.playNavSwitch();
-                onSelectView('dashboard');
-              }}
-              onPointerEnter={() => sound.playHover()}
-              className="hh-user-chip"
-              title={`Đã liên kết với Discord: @${user.username}`}
-            >
-              <img
-                src={user.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}
-                alt=""
-                width={24}
-                height={24}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://cdn.discordapp.com/embed/avatars/0.png';
-                }}
-              />
-              <span className="hh-user-name">{user.global_name || user.username}</span>
-              {user.verified && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-label="Email đã xác minh" />}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                sound.playClick();
-                onOpenAuthModal();
-              }}
-              onPointerEnter={() => sound.playHover()}
-              className="hh-link-btn"
-            >
-              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              <span>Liên kết Discord</span>
-            </button>
-          )}
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onPointerEnter={() => sound.playHover()}
+            className="hh-link-btn"
+          >
+            <DiscordGlyph className="w-4 h-4" />
+            <span>Discord</span>
+            <span className="sr-only"> (mở tab mới)</span>
+          </a>
         </div>
 
         <button
@@ -292,11 +230,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
           </span>
         </button>
       </div>
-      {activeView === 'home' && (
-        <div ref={progressRef} className="hh-scroll-progress" aria-hidden="true" />
-      )}
+      <div ref={progressRef} className="hh-scroll-progress" aria-hidden="true" />
 
-      {/* Drawer luôn được mount để có cả animation vào lẫn ra; inert khi đóng */}
       <div
         id="hh-mobile-drawer"
         ref={drawerRef}
@@ -305,53 +240,48 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, activeTab = 'overvie
         inert={!menuOpen}
         aria-hidden={!menuOpen}
       >
-        <div className="hh-drawer-scrim" onClick={() => setMenuOpen(false)} />
+        <button
+          type="button"
+          className="hh-drawer-scrim"
+          aria-label="Đóng menu điều hướng"
+          onClick={() => setMenuOpen(false)}
+        />
         <div className="hh-drawer-panel">
           <nav aria-label="Điều hướng di động">
             <ul className="hh-drawer-list">
               {NAV_ITEMS.map((item, i) => {
                 const Icon = item.icon;
-                const active = item.key === activeKey;
+                const active = item.key === activeKey && !item.external;
                 return (
                   <li key={item.key} style={{ ['--i' as string]: i }}>
-                    <button
-                      type="button"
+                    <a
+                      href={item.href}
+                      target={item.external ? '_blank' : undefined}
+                      rel={item.external ? 'noopener noreferrer' : undefined}
                       className="hh-drawer-item"
                       aria-current={active ? 'page' : undefined}
-                      onClick={() => go(item)}
+                      onClick={(e) => handleNavClick(e, item)}
                     >
                       <Icon className="w-4 h-4" aria-hidden="true" />
                       <span>{item.mobileLabel}</span>
-                      {item.key === 'vault' && countBadge()}
-                    </button>
+                      {item.external && <ExternalLink className="w-3.5 h-3.5 opacity-60 ml-auto" aria-hidden="true" />}
+                    </a>
                   </li>
                 );
               })}
             </ul>
           </nav>
           <div className="hh-drawer-foot">
-            {user ? (
-              <div className="hh-drawer-user">
-                <img src={user.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'} alt="" width={36} height={36} />
-                <div>
-                  <div className="hh-drawer-user-name">{user.global_name || user.username}</div>
-                  <div className="hh-drawer-user-handle">@{user.username}</div>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  setMenuOpen(false);
-                  onOpenAuthModal();
-                }}
-                className="hh-drawer-discord"
-              >
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                <span>Liên kết tài khoản Discord</span>
-              </button>
-            )}
+            <a
+              href={DISCORD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMenuOpen(false)}
+              className="hh-drawer-discord"
+            >
+              <DiscordGlyph className="w-4 h-4" />
+              <span>Tham gia cộng đồng Discord</span>
+            </a>
           </div>
         </div>
       </div>

@@ -24,56 +24,34 @@ import {
 import { PixelWordmark } from './hh/PixelWordmark';
 import { PixelButton } from './hh/Controls';
 import { DiscordGlyph } from './hh/BrandGlyphs';
-import { useHubPulse } from '../hooks/useHubPulse';
 import { allowRichMotion } from '../motion/capabilities';
-import { hubIntentProps } from '../hubLoader';
-
-export interface OrbitHubPrefilter {
-  subject?: string;
-  grade?: string;
-  educationLevel?: 'ALL' | 'CAP_3' | 'CAP_2';
-  examType?: string;
-  search?: string;
-}
-
-export function launchHubWithFilter(
-  onNavigateVault: () => void,
-  filter: OrbitHubPrefilter
-) {
-  try {
-    sessionStorage.setItem('orbit_hub_prefilter', JSON.stringify(filter));
-  } catch {
-    // ignore storage quota errors
-  }
-  onNavigateVault();
-}
 
 const SCHOOL_SUBJECTS = [
-  { name: 'Toán Học', subjectId: 'MATHEMATICS', icon: Calculator, tone: '#8FA8FF' },
-  { name: 'Ngữ Văn', subjectId: 'LITERATURE', icon: BookOpen, tone: '#FF8FB8' },
-  { name: 'Tiếng Anh', subjectId: 'ENGLISH', icon: Globe, tone: '#7FD4FF' },
-  { name: 'Vật Lý', subjectId: 'PHYSICS', icon: Atom, tone: '#FFC46B' },
-  { name: 'Hóa Học', subjectId: 'CHEMISTRY', icon: FlaskConical, tone: '#6FE3B0' },
-  { name: 'Sinh Học', subjectId: 'BIOLOGY', icon: Dna, tone: '#8CE07A' },
-  { name: 'Lịch Sử', subjectId: 'HISTORY', icon: Hourglass, tone: '#FFA36B' },
-  { name: 'Địa Lý', subjectId: 'GEOGRAPHY', icon: Compass, tone: '#5FD6C8' },
-  { name: 'Giáo Dục Công Dân', subjectId: 'ECONOMIC_LEGAL_EDU', icon: Scale, tone: '#C49BFF' },
-  { name: 'Công Nghệ', subjectId: 'TECHNOLOGY', icon: Laptop, tone: '#6FD8F0' },
-  { name: 'Tin Học', subjectId: 'INFORMATICS', icon: Cpu, tone: '#9C9BFF' },
-  { name: 'Khoa Học Tự Nhiên', subjectId: 'NATURAL_SCIENCE', icon: Microscope, tone: '#6FE3B0' },
-  { name: 'Khoa Học Xã Hội', subjectId: 'HISTORY_GEOGRAPHY', icon: BookOpen, tone: '#FF8FD0' },
+  { name: 'Toán Học', icon: Calculator, tone: '#8FA8FF' },
+  { name: 'Ngữ Văn', icon: BookOpen, tone: '#FF8FB8' },
+  { name: 'Tiếng Anh', icon: Globe, tone: '#7FD4FF' },
+  { name: 'Vật Lý', icon: Atom, tone: '#FFC46B' },
+  { name: 'Hóa Học', icon: FlaskConical, tone: '#6FE3B0' },
+  { name: 'Sinh Học', icon: Dna, tone: '#8CE07A' },
+  { name: 'Lịch Sử', icon: Hourglass, tone: '#FFA36B' },
+  { name: 'Địa Lý', icon: Compass, tone: '#5FD6C8' },
+  { name: 'Giáo Dục Công Dân', icon: Scale, tone: '#C49BFF' },
+  { name: 'Công Nghệ', icon: Laptop, tone: '#6FD8F0' },
+  { name: 'Tin Học', icon: Cpu, tone: '#9C9BFF' },
+  { name: 'Khoa Học Tự Nhiên', icon: Microscope, tone: '#6FE3B0' },
+  { name: 'Khoa Học Xã Hội', icon: BookOpen, tone: '#FF8FD0' },
 ];
 
 const TECH_TOPICS = [
-  { name: 'Python', subjectId: 'INFORMATICS', icon: Terminal, tone: '#FFD86B' },
-  { name: 'C / C++', subjectId: 'INFORMATICS', icon: Code2, tone: '#8FA8FF' },
-  { name: 'Lập Trình Thuật Toán', subjectId: 'INFORMATICS', icon: Trophy, tone: '#FF8FD0' },
-  { name: 'Lập Trình Cơ Bản & Nâng Cao', subjectId: 'INFORMATICS', icon: Code2, tone: '#6FD8F0' },
-  { name: 'Cấu Trúc Dữ Liệu & Thuật Toán', subjectId: 'INFORMATICS', icon: Brain, tone: '#B89BFF' },
-  { name: 'Phát Triển Web & Phần Mềm', subjectId: 'INFORMATICS', icon: Laptop, tone: '#7FD4FF' },
-  { name: 'Ôn Thi Chuyên & HSG', subjectId: 'ALL', examType: 'CHUYEN', icon: Award, tone: '#F08BFF' },
-  { name: 'Luyện Thi THPT Quốc Gia', subjectId: 'ALL', grade: '12', icon: GraduationCap, tone: '#FF8F8F' },
-  { name: 'Olympic Tin Học & Toán', subjectId: 'ALL', examType: 'HSG', icon: Trophy, tone: '#FFC46B' },
+  { name: 'Python', icon: Terminal, tone: '#FFD86B' },
+  { name: 'C / C++', icon: Code2, tone: '#8FA8FF' },
+  { name: 'Lập Trình Thuật Toán', icon: Trophy, tone: '#FF8FD0' },
+  { name: 'Lập Trình Cơ Bản & Nâng Cao', icon: Code2, tone: '#6FD8F0' },
+  { name: 'Cấu Trúc Dữ Liệu & Thuật Toán', icon: Brain, tone: '#B89BFF' },
+  { name: 'Phát Triển Web & Phần Mềm', icon: Laptop, tone: '#7FD4FF' },
+  { name: 'Ôn Thi Chuyên & HSG', icon: Award, tone: '#F08BFF' },
+  { name: 'Luyện Thi THPT Quốc Gia', icon: GraduationCap, tone: '#FF8F8F' },
+  { name: 'Olympic Tin Học & Toán', icon: Trophy, tone: '#FFC46B' },
 ];
 
 const PILLARS = [
@@ -82,7 +60,6 @@ const PILLARS = [
   { word: 'CONNECT', hint: 'Cùng một quỹ đạo', d: 620 },
 ] as const;
 
-/* 6 hạt bụi sao quỹ đạo trôi chậm - đồng điệu với tinh vân trong biểu tượng Orbit */
 const STARDUST = [
   { x: '8%', s: 6, dur: 22, delay: -4 },
   { x: '23%', s: 4, dur: 27, delay: -15 },
@@ -94,9 +71,6 @@ const STARDUST = [
 
 interface TopicItem {
   name: string;
-  subjectId: string;
-  grade?: string;
-  examType?: string;
   icon: React.ComponentType<{ className?: string }>;
   tone: string;
 }
@@ -105,8 +79,7 @@ const StreamColumn: React.FC<{
   items: TopicItem[];
   direction: 'up' | 'down';
   label: string;
-  onSelectTopic?: (item: TopicItem) => void;
-}> = ({ items, direction, label, onSelectTopic }) => (
+}> = ({ items, direction, label }) => (
   <div className={`hh-stream hh-stream--${direction}`}>
     <p className="sr-only">{label}</p>
     <div className="hh-marquee-track">
@@ -114,26 +87,11 @@ const StreamColumn: React.FC<{
         <ul key={copy} className="hh-stream-list" aria-hidden={copy === 1 || undefined}>
           {items.map((t) => {
             const Icon = t.icon;
-            const isPrimary = copy === 0;
             return (
               <li
                 key={t.name}
-                role={isPrimary ? 'button' : undefined}
-                tabIndex={isPrimary ? 0 : -1}
-                className="hh-chip hh-choice cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FFA8DC]"
+                className="hh-chip"
                 style={{ ['--tone' as string]: t.tone }}
-                onClick={() => onSelectTopic?.(t)}
-                onKeyDown={
-                  isPrimary
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelectTopic?.(t);
-                        }
-                      }
-                    : undefined
-                }
-                title={`Tra cứu đề ${t.name} trong Orbit Hub`}
               >
                 <Icon className="hh-chip-icon" aria-hidden="true" />
                 <span>{t.name}</span>
@@ -146,16 +104,9 @@ const StreamColumn: React.FC<{
   </div>
 );
 
-interface HeroProps {
-  onOpenDashboard?: () => void;
-  onSelectSubject?: (subjectName: string) => void;
-}
-
-export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) => {
+export const Hero: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
-  const pulse = useHubPulse();
 
-  // Tạm dừng marquee + stardust khi hero rời khỏi màn hình (tiết kiệm GPU)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || !('IntersectionObserver' in window)) return;
@@ -167,19 +118,6 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) 
   }, []);
 
   const showStardust = allowRichMotion();
-
-  const navigateWithPrefilter = (filter: OrbitHubPrefilter, fallbackLabel?: string) => {
-    try {
-      sessionStorage.setItem('orbit_hub_prefilter', JSON.stringify(filter));
-    } catch {
-      // ignore
-    }
-    if (onSelectSubject) {
-      onSelectSubject(fallbackLabel || filter.search || filter.subject || 'ALL');
-    } else {
-      onOpenDashboard?.();
-    }
-  };
 
   return (
     <section ref={sectionRef} id="hero" className="hh-hero" data-inview="true" aria-labelledby="hero-title">
@@ -213,7 +151,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) 
           </h1>
 
           <p className="hh-hero-sub hh-intro-rise" style={{ ['--d' as string]: '360ms' }}>
-            Mỗi người có một quỹ đạo riêng, nhưng chúng ta gặp nhau tại Orbit để ôn đề thực chiến, bứt phá năng lực và cùng nhau tiến xa hơn. Kho đề được thẩm định, cộng đồng ôn thi trên Discord (đang hoàn thiện) và lịch thi cập nhật theo ngày.
+            Mỗi người có một quỹ đạo riêng, nhưng chúng ta gặp nhau tại Orbit để ôn đề thực chiến, bứt phá năng lực và cùng nhau tiến xa hơn. Cộng đồng ôn thi trên Discord (đang hoàn thiện), nhóm Messenger và lịch thi cập nhật theo ngày.
           </p>
 
           <ul className="hh-pillars" aria-label="Giá trị cốt lõi của Orbit">
@@ -234,11 +172,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) 
               <PixelButton
                 variant="primary"
                 magnetic
-                onClick={onOpenDashboard}
-                {...hubIntentProps}
+                href="#chapter-learn"
                 trailing={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
               >
-                Vào Orbit Hub &amp; lấy đề
+                Lịch thi &amp; đếm ngược
               </PixelButton>
             </span>
             <span className="hh-intro-rise" style={{ ['--d' as string]: '740ms' }}>
@@ -256,50 +193,21 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard, onSelectSubject }) 
           </div>
 
           <p className="hh-hero-live hh-intro-fade" style={{ ['--d' as string]: '840ms' }} aria-live="polite">
-            <span className="hh-status" data-state={pulse.bot === 'offline' && pulse.docCount ? 'online' : pulse.bot}>
+            <span className="hh-status" data-state="checking">
               <span className="hh-status-dot" aria-hidden="true" />
-              {pulse.bot === 'checking' && 'Đang đồng bộ dữ liệu quỹ đạo…'}
-              {pulse.bot === 'online' &&
-                `Bot Orbit trực tuyến${pulse.pingMs !== null ? ` · ${Math.round(pulse.pingMs)} ms` : ''}`}
-              {pulse.bot === 'offline' &&
-                (pulse.docCount ? 'Kho đề Orbit Cloud trực tuyến · Sẵn sàng tra cứu' : 'Bot tạm thời ngoại tuyến')}
+              Cộng đồng ôn thi trên Discord đang hoàn thiện
             </span>
-            {pulse.docCount !== null && (
-              <span className="hh-live-count">
-                <strong className="tabular-nums">{pulse.docCount.toLocaleString('vi-VN')}</strong> đề trong kho
-              </span>
-            )}
           </p>
         </div>
 
         <aside className="hh-hero-streams hh-intro-fade" data-ui="hero-streams" style={{ ['--d' as string]: '700ms' }} aria-label="Môn học và chuyên đề">
-          <StreamColumn
-            items={SCHOOL_SUBJECTS}
-            direction="up"
-            label="Các môn học phổ thông"
-            onSelectTopic={(t) =>
-              navigateWithPrefilter(
-                { subject: t.subjectId, grade: t.grade, examType: t.examType, educationLevel: 'ALL' },
-                t.name
-              )
-            }
-          />
-          <StreamColumn
-            items={TECH_TOPICS}
-            direction="down"
-            label="Lập trình và chuyên đề nâng cao"
-            onSelectTopic={(t) =>
-              navigateWithPrefilter(
-                { subject: t.subjectId, grade: t.grade, examType: t.examType, educationLevel: 'ALL' },
-                t.name
-              )
-            }
-          />
+          <StreamColumn items={SCHOOL_SUBJECTS} direction="up" label="Các môn học phổ thông" />
+          <StreamColumn items={TECH_TOPICS} direction="down" label="Chuyên đề công nghệ và thi học sinh giỏi" />
         </aside>
       </div>
 
       <a href="#chapter-learn" className="hh-scroll-cue hh-intro-fade" style={{ ['--d' as string]: '1300ms' }}>
-        <span>Khám phá quỹ đạo Orbit</span>
+        <span>Cuộn xuống</span>
         <ChevronDown className="hh-scroll-cue-icon" aria-hidden="true" />
       </a>
     </section>

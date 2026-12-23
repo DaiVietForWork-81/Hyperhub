@@ -1,31 +1,39 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { PixelMark } from './hh/PixelMark';
 import { PixelButton } from './hh/Controls';
 import { Reveal } from './hh/Reveal';
-import { hubIntentProps } from '../hubLoader';
+import { DiscordGlyph } from './hh/BrandGlyphs';
 
 const LINKS = [
   { href: '#hero', label: 'Trang chủ' },
-  { href: '#chapter-learn', label: 'Mùa thi & kho đề' },
+  { href: '#chapter-learn', label: 'Lịch thi' },
+  { href: '#community-intro', label: 'Giới thiệu' },
   { href: '#community-channels', label: 'Cộng đồng' },
   { href: '#co-founders', label: 'Đồng sáng lập' },
 ];
 
-export const Footer: React.FC<{ onOpenDashboard?: () => void }> = ({ onOpenDashboard }) => (
+export const Footer: React.FC = () => (
   <footer className="hh-footer">
-    {onOpenDashboard && (
-      <div className="hh-footer-cta">
-        <Reveal as="p" preset="rise" className="hh-footer-cta-title">
-          Những con đường khác nhau. Cùng một quỹ đạo.
-        </Reveal>
-        <Reveal preset="fade" delay={200}>
-          <PixelButton variant="primary" magnetic onClick={onOpenDashboard} {...hubIntentProps} trailing={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
-            Bắt đầu trong Orbit Hub
-          </PixelButton>
-        </Reveal>
-      </div>
-    )}
+    <div className="hh-footer-cta">
+      <Reveal as="p" preset="rise" className="hh-footer-cta-title">
+        Những con đường khác nhau. Cùng một quỹ đạo.
+      </Reveal>
+      <Reveal preset="fade" delay={200}>
+        <PixelButton
+          variant="primary"
+          magnetic
+          href="https://discord.gg/D34HX87bGe"
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<DiscordGlyph className="w-4 h-4" />}
+          trailing={<ExternalLink className="w-4 h-4" aria-hidden="true" />}
+        >
+          Tham gia cộng đồng Discord
+          <span className="sr-only"> (mở tab mới)</span>
+        </PixelButton>
+      </Reveal>
+    </div>
 
     <div className="hh-footer-base">
       <div className="hh-footer-brand">
@@ -34,7 +42,7 @@ export const Footer: React.FC<{ onOpenDashboard?: () => void }> = ({ onOpenDashb
           <span className="hh-footer-name">Orbit</span>
         </div>
         <p className="hh-footer-tagline">
-          <span className="hh-word-learn">LEARN</span> · <span className="hh-word-grow">GROW</span> ·{' '}
+          <span className="hh-word-learn">LEARN</span> · <span className="hh-word-chill">CHILL</span> ·{' '}
           <span className="hh-word-connect">CONNECT</span>
         </p>
         <p className="hh-fine">Different paths. One orbit. · Đồng sáng lập: Dai Viet, GithuZ</p>

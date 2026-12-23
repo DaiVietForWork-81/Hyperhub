@@ -13,7 +13,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { PixelButton, SpotSurface } from './hh/Controls';
-import { useHubPulse } from '../hooks/useHubPulse';
 
 interface ExamSession {
   idx: string;
@@ -415,12 +414,7 @@ const CHECKLIST_DATA: ChecklistItem[] = [
 
 const CHECKLIST_STORAGE_KEY = 'hyperhub_exam_checklist_v1';
 
-interface ExamCountdownProps {
-  onNavigateTab?: (tab: 'get_exam' | 'vault' | 'submit_doc') => void;
-}
-
-export const ExamCountdown: React.FC<ExamCountdownProps> = ({ onNavigateTab }) => {
-  const pulse = useHubPulse();
+export const ExamCountdown: React.FC = () => {
   const [examMode, setExamMode] = useState<ExamMode>(() => {
     try {
       const saved = localStorage.getItem('orbit_exam_mode_v2');
@@ -493,7 +487,7 @@ export const ExamCountdown: React.FC<ExamCountdownProps> = ({ onNavigateTab }) =
     }
   };
 
-  const activeSchedule = SCHEDULES_DATA[examMode][selectedCohort];
+  const activeSchedule = SCHEDULES_DATA[examMode]?.[selectedCohort] ?? SCHEDULES_DATA.thpt['2026_2027'];
 
   const stats = useMemo(() => {
     const targetMs = new Date(activeSchedule.targetIso).getTime();
@@ -633,30 +627,24 @@ export const ExamCountdown: React.FC<ExamCountdownProps> = ({ onNavigateTab }) =
             </button>
           </div>
 
-          {/* Hành động thực tế: Bốc đề luyện ngay + Mở Checklist phòng thi */}
+          {/* Hành động thực tế: Mở Checklist phòng thi */}
           <div className="hh-eco-main-foot">
             <div className="flex flex-wrap items-center gap-3">
               <PixelButton
                 variant="primary"
-                onClick={() => onNavigateTab?.('get_exam')}
+                onClick={() => setIsChecklistOpen(true)}
+                icon={<Backpack className="w-4 h-4" aria-hidden="true" />}
+              >
+                Hành trang phòng thi ({checkedCount}/{CHECKLIST_DATA.length})
+              </PixelButton>
+              <PixelButton
+                variant="ghost"
+                href="#community-channels"
                 trailing={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
               >
-                Bốc đề luyện ngay
+                Tham gia cộng đồng
               </PixelButton>
-              <button
-                type="button"
-                className="hh-quiet-btn hh-press"
-                onClick={() => setIsChecklistOpen(true)}
-              >
-                <Backpack className="w-4 h-4" aria-hidden="true" />
-                <span>Hành trang phòng thi ({checkedCount}/{CHECKLIST_DATA.length})</span>
-              </button>
             </div>
-            {pulse.docCount !== null && (
-              <p className="hh-fine tabular-nums">
-                Sẵn sàng {pulse.docCount.toLocaleString('vi-VN')} đề chuẩn hóa trong kho
-              </p>
-            )}
           </div>
         </SpotSurface>
 
@@ -698,23 +686,16 @@ export const ExamCountdown: React.FC<ExamCountdownProps> = ({ onNavigateTab }) =
             <p className="hh-fine">
               Gợi ý: bấm giờ theo đúng thời lượng từng ca khi làm đề thử tại nhà.
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="hh-quiet-btn hh-press"
-                onClick={() => onNavigateTab?.('vault')}
-              >
-                <span>Kho lưu trữ đề</span>
-              </button>
-              <button
-                type="button"
-                className="hh-inline-cta"
-                onClick={() => onNavigateTab?.('submit_doc')}
-              >
-                <span>Đóng góp đề thi</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
+            <a
+              href="https://github.com/DaiVietForWork-81/khoahoc"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hh-inline-cta"
+            >
+              <span>Xem khóa học mở</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <span className="sr-only"> (mở tab mới)</span>
+            </a>
           </div>
         </SpotSurface>
       </div>

@@ -4,7 +4,7 @@ import { Reveal } from './Reveal';
 
 export interface ChapterDef {
   id: string;
-  word: 'LEARN' | 'GROW' | 'CHILL' | 'CONNECT';
+  word: 'LEARN' | 'CONNECT';
   label: string;
 }
 
@@ -113,9 +113,7 @@ export const ChapterRail: React.FC = () => {
  */
 export const ChapterOpener: React.FC<{
   word: ChapterDef['word'];
-  index?: number;
   title: string;
-  accent?: number[];
   lede: string;
 }> = ({ word, title, lede }) => (
   <header className={`hh-chapter-opener hh-tone-${word.toLowerCase()}`}>

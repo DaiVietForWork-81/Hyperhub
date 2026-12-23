@@ -9,41 +9,8 @@ import { Readable } from "node:stream";
 import { buffer as readRawBuffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 
-const localEnvVars = {};
-try {
-  const _fs = require("fs");
-  const _path = require("path");
-  const candidateFiles = [
-    _path.resolve(__dirname, "../.env"),
-    _path.resolve(__dirname, "../../Bot/.env"),
-  ];
-  for (const envPath of candidateFiles) {
-    if (_fs.existsSync(envPath)) {
-      const raw = _fs.readFileSync(envPath, "utf8");
-      for (const line of raw.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith("#")) continue;
-        const eqIdx = trimmed.indexOf("=");
-        if (eqIdx > 0) {
-          const k = trimmed.slice(0, eqIdx).trim();
-          const v = trimmed.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, "");
-          if (k && !(k in localEnvVars)) {
-            localEnvVars[k] = v;
-          }
-        }
-      }
-    }
-  }
-} catch {}
-
-const TURSO_DATABASE_URL =
-  process.env.TURSO_DATABASE_URL ||
-  localEnvVars.TURSO_DATABASE_URL ||
-  "";
-const TURSO_AUTH_TOKEN =
-  process.env.TURSO_AUTH_TOKEN ||
-  localEnvVars.TURSO_AUTH_TOKEN ||
-  "";
+const TURSO_DATABASE_URL = process.env.TURSO_DATABASE_URL || "";
+const TURSO_AUTH_TOKEN = process.env.TURSO_AUTH_TOKEN || "";
 const HAS_TURSO = Boolean(TURSO_DATABASE_URL && TURSO_AUTH_TOKEN);
 
 function parseBotOrigin(value) {
@@ -59,21 +26,16 @@ function parseBotOrigin(value) {
   }
 }
 
-const BOT_API_ORIGIN = parseBotOrigin(
-  process.env.BOT_API_URL || localEnvVars.BOT_API_URL || ""
-);
+const BOT_API_ORIGIN = parseBotOrigin(process.env.BOT_API_URL);
 
 const DISCORD_GUILD_ID = "1532265330079174697";
 const DISCORD_DATABASE_CHANNEL_ID =
   process.env.DATABASE_ARCHIVE_CHANNEL_ID ||
-  localEnvVars.DATABASE_ARCHIVE_CHANNEL_ID ||
   "1556682296235393034";
 
 const DISCORD_BOT_TOKEN =
   process.env.DISCORD_TOKEN ||
   process.env.DISCORD_BOT_TOKEN ||
-  localEnvVars.DISCORD_TOKEN ||
-  localEnvVars.DISCORD_BOT_TOKEN ||
   "";
 let _cachedCloudBotToken = "";
 async function getResolvedBotToken() {
@@ -91,9 +53,7 @@ async function getResolvedBotToken() {
 const BOT_RPC_SECRET =
   process.env.BOT_RPC_SECRET ||
   process.env.X_BOT_SECRET ||
-  localEnvVars.BOT_RPC_SECRET ||
-  localEnvVars.X_BOT_SECRET ||
-  localEnvVars.BOT_API_SECRET ||
+  process.env.BOT_API_SECRET ||
   "";
 const DISCORD_FORUM_CHANNEL_ID = "1535557885721841744";
 const DISCORD_WEB_SYNC_WEBHOOK_ID = "direct_encrypted_bridge";
@@ -345,8 +305,21 @@ const FORUM_TAG_TO_CATEGORY = {
   "1566808758728786137": "Ôn thi",
 };
 
+function isOrbitForumThread(channel) {
+  return channel?.type === 11 &&
+    channel.guild_id === DISCORD_GUILD_ID &&
+    channel.parent_id === DISCORD_FORUM_CHANNEL_ID;
+}
+
+async function getOrbitForumThread(threadId) {
+  const channel = await callDiscordRest(`/channels/${threadId}`).catch(() => null);
+  if (channel?.ok && isOrbitForumThread(channel.data)) return { data: channel.data };
+  return { status: (channel?.ok || channel?.status === 404) ? 404 : 503 };
+}
+
 async function callDiscordRest(endpoint, method = "GET", body = null) {
   const botToken = await getResolvedBotToken();
+  if (!botToken) return { status: 503, ok: false, data: null };
   const url = `https://discord.com/api/v10${endpoint}`;
   const headers = {
     Authorization: `Bot ${botToken}`,
@@ -466,6 +439,14 @@ async function getKvValue(key) {
   }
 }
 
+function setKvValue(key, value) {
+  return executeTurso(
+    `INSERT INTO bot_kv_store (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [key, JSON.stringify(value), Math.floor(Date.now() / 1000)]
+  );
+}
+
 const DISCORD_TOKEN_CACHE_TTL_MS = 180 * 1000; // 3 phút
 
 function hashTokenKey(token) {
@@ -517,7 +498,7 @@ function sanitizeDiscordMentions(text) {
     .replace(/<@&\d+>/g, "[role-mention]");
 }
 
-async function verifyDiscordBearerToken(req) {
+function getDiscordAccessToken(req) {
   const auth = req.headers.authorization || "";
   let token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!token) {
@@ -526,6 +507,16 @@ async function verifyDiscordBearerToken(req) {
       token = String(cookies.orbit_session).trim();
     }
   }
+  return token;
+}
+
+function adminRpcHeaders(req) {
+  const token = BOT_API_ORIGIN && getDiscordAccessToken(req);
+  return token ? { authorization: `Bearer ${token}` } : {};
+}
+
+async function verifyDiscordBearerToken(req) {
+  const token = getDiscordAccessToken(req);
   if (!token || token.length < 10) return null;
 
   if (!globalThis._discordAuthCache) {
@@ -792,6 +783,7 @@ function shouldDirectProxyToBot(pathname, method) {
     pathname === "/api/account/verify-code" ||
     pathname === "/api/documents/deep_verify" ||
     pathname === "/api/documents/submit" ||
+    pathname === "/api/documents/upload" ||
     pathname.startsWith("/api/system/")
   ) {
     return false;
@@ -804,9 +796,6 @@ function shouldDirectProxyToBot(pathname, method) {
     pathname.startsWith("/api/documents/") ||
     pathname === "/api/study/exam_attempts" ||
     pathname === "/api/study/srs" ||
-    pathname === "/api/study/profile" ||
-    pathname.startsWith("/api/study/profile/") ||
-    pathname === "/api/study/leaderboard" ||
     pathname === "/api/courses/progress" ||
     pathname === "/api/courses/enroll" ||
     pathname === "/api/leaderboard" ||
@@ -814,7 +803,6 @@ function shouldDirectProxyToBot(pathname, method) {
     pathname.startsWith("/api/user/") ||
     pathname === "/api/skills" ||
     pathname === "/api/forum/threads" ||
-    pathname.startsWith("/api/forum/threads/") ||
     pathname.startsWith("/api/admin/") ||
     pathname === "/api/webhook/handshake" ||
     pathname === "/api/account/me"
@@ -1445,8 +1433,8 @@ export default async function handler(req, res) {
       const nowSec = Math.floor(Date.now() / 1000);
       if (BOT_API_ORIGIN && BOT_RPC_SECRET) {
         const probe = await fetchBot(BOT_API_ORIGIN, BOT_RPC_SECRET, "GET", "/api/status", req.headers, undefined, 3000);
-        if (probe.ok) {
-          const botStatus = await probe.json().catch(() => ({}));
+        const botStatus = probe.ok ? await probe.json().catch(() => null) : null;
+        if (botStatus?.status === "online" && botStatus.bot_online !== false) {
           return res.status(200).json({
             ...botStatus,
             status: "online",
@@ -1463,9 +1451,6 @@ export default async function handler(req, res) {
             bot_online: false,
             bot_user: "Orbit Bot (Đang offline)",
             bot_id: 0,
-            ping_ms: 0,
-            guilds_count: 1,
-            uptime_seconds: 0,
             timestamp: nowSec,
             bridge_mode: "vercel_cloud_standby",
             archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
@@ -1480,9 +1465,6 @@ export default async function handler(req, res) {
           bot_online: false,
           bot_user: "Orbit Gateway (Chưa cấu hình BOT_API_URL)",
           bot_id: 0,
-          ping_ms: 0,
-          guilds_count: 1,
-          uptime_seconds: 0,
           timestamp: nowSec,
           bridge_mode: "vercel_cloud_standby",
           archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
@@ -1491,10 +1473,11 @@ export default async function handler(req, res) {
         });
       }
       const kv = await getKvValue("status");
-      if (kv && kv.data && nowSec - kv.updated_at <= 90) {
+      if (kv?.data?.status === "online" && kv.data.bot_online !== false && nowSec - kv.updated_at <= 90) {
         return res.status(200).json({
           ...kv.data,
           status: "online",
+          bot_online: true,
           bridge_mode: "vercel_turso_direct",
           archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
           storage_capacity: "infinite_discord_cdn",
@@ -1503,18 +1486,23 @@ export default async function handler(req, res) {
       }
       // Ngay cả khi máy chủ chạy Bot chưa bật, Cổng Vercel + Turso Cloud vẫn hoạt động 24/7
       return res.status(200).json({
-        status: "online",
+        status: "bot_offline",
+        bot_online: false,
         bot_user: "Orbit Cloud Engine (Vercel + Turso 24/7)",
         bot_id: 0,
-        ping_ms: 18,
-        guilds_count: 1,
-        uptime_seconds: 86400,
         timestamp: nowSec,
         bridge_mode: "vercel_cloud_standby",
         archive_channel_id: DISCORD_DATABASE_CHANNEL_ID,
         storage_capacity: "infinite_discord_cdn",
         security_layers: 7,
       });
+    }
+
+    if (pathname === "/api/documents/trigger_45s_scan" && req.method === "POST") {
+      const check = await verifyAdminAccess(req);
+      if (!check.ok) {
+        return res.status(403).json({ error: "Forbidden", message: "Yêu cầu quyền Quản trị viên" });
+      }
     }
 
     // Chế độ Zero-Turso Direct HTTPS Proxy sang Bot SQLite + Discord #database
@@ -1741,97 +1729,56 @@ export default async function handler(req, res) {
       }
 
       const verifiedUser = await verifyDiscordBearerToken(req);
-      const authorIdStr = verifiedUser?.id
-        ? String(verifiedUser.id)
-        : body.authorId
-        ? String(body.authorId).slice(0, 40)
-        : "0";
-      const authorName = verifiedUser
-        ? String(verifiedUser.global_name || verifiedUser.username || body.authorName || "Thành viên Orbit").slice(0, 120)
-        : String(body.authorName || "Khách (Web)").slice(0, 120);
-      const authorAvatar = verifiedUser?.avatar
-        ? `https://cdn.discordapp.com/avatars/${verifiedUser.id}/${verifiedUser.avatar}.png`
-        : String(body.authorAvatar || "").slice(0, 500);
-
-      if (authorIdStr !== "0" && authorAvatar) {
-        try {
-          await executeTurso(
-            `INSERT INTO linked_accounts (discord_id, username, global_name, avatar_url, updated_at)
-             VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(discord_id) DO UPDATE SET
-               avatar_url = excluded.avatar_url,
-               global_name = COALESCE(excluded.global_name, linked_accounts.global_name),
-               updated_at = excluded.updated_at`,
-            [authorIdStr, authorName, authorName, authorAvatar, Math.floor(Date.now() / 1000)]
-          );
-        } catch {}
-      }
+      const authorIdStr = String(verifiedUser?.id || "0");
+      const authorName = verifiedUser?.id
+        ? String(verifiedUser.global_name || verifiedUser.username || "Thành viên Orbit").slice(0, 120)
+        : "Khách (Web)";
 
       const nowIso = new Date().toISOString();
       // Cầu nối Turso chỉ giữ tối đa 16K context tạm thời để Bot Server kéo về data/bot.db trong chu kỳ 45s rồi thu gọn
       const rawTextSnippet = String(body.rawTextSnippet || "").slice(0, 16384);
-      const base64Raw = body.fileContentBase64 ? String(body.fileContentBase64) : null;
-      const cleanBase64 = base64Raw
-        ? base64Raw.replace(/^data:[^;]+;base64,/, "")
-        : null;
-
-      let targetChannelId = DISCORD_DATABASE_CHANNEL_ID;
-      let targetMessageId = 0;
-      let targetJumpUrl = `https://discord.com/channels/${DISCORD_GUILD_ID}/${DISCORD_DATABASE_CHANNEL_ID}`;
-      let queueStatus = "pending_bot";
-      let directCdnUrl = null;
-      let fallbackBase64ForBot = null;
-
-      if (cleanBase64) {
-        let fileBuf = null;
-        try {
-          fileBuf = Buffer.from(cleanBase64, "base64");
-        } catch {
-          fileBuf = null;
-        }
-        if (fileBuf && fileBuf.length > 0) {
-          // Layer 5: Deep Magic-Byte & Executable Signature Inspection
-          const secInspect = inspectUploadedBufferSecurity(fileBuf, fileName);
-          if (!secInspect.safe) {
-            return res.status(400).json({
-              success: false,
-              error: secInspect.reason || "Tệp tải lên không vượt qua kiểm định bảo mật Lớp 5.",
-              security_layer: "Layer-5-MagicByte-Inspector",
-            });
-          }
-
-          // Layer 5b: Verify SHA-256 Integrity
-          const computedHash = crypto.createHash("sha256").update(fileBuf).digest("hex").toLowerCase();
-          if (computedHash !== fileHash) {
-            _securityStats.maliciousUploadsBlocked += 1;
-            return res.status(400).json({
-              success: false,
-              error: "Mã băm SHA-256 của tệp không khớp với dữ liệu gốc (nghi ngờ can thiệp gói tin).",
-              security_layer: "Layer-5-SHA256-Integrity",
-            });
-          }
-
-          // Upload thẳng vào kênh Server Discord lưu trữ đề vô hạn 1556682296235393034 (#🗄️・database)
-          const uploaded = await uploadBufferToDiscordArchiveChannel(fileBuf, fileName, {
-            subject,
-            estimatedLevel: String(body.estimatedLevel || "Khối 12"),
-            authorName,
-            fileHash,
-          });
-          if (uploaded && uploaded.ok && Number(uploaded.messageId) > 0) {
-            targetChannelId = uploaded.channelId || DISCORD_DATABASE_CHANNEL_ID;
-            targetMessageId = uploaded.messageId;
-            targetJumpUrl = uploaded.jumpUrl || targetJumpUrl;
-            directCdnUrl = uploaded.directUrl || null;
-            queueStatus = "synced_discord";
-            // Đã lưu vĩnh viễn trên Server Discord 1556682296235393034 -> Không lưu base64 trên cầu nối Turso!
-            fallbackBase64ForBot = null;
-          } else if (cleanBase64.length <= 7_500_000) {
-            queueStatus = "pending_bot";
-            fallbackBase64ForBot = cleanBase64;
-          }
-        }
+      const base64Raw = typeof body.fileContentBase64 === "string"
+        ? body.fileContentBase64.replace(/^data:[^;]+;base64,/, "")
+        : "";
+      const fileBuf = Buffer.from(base64Raw, "base64");
+      if (!fileBuf.length) {
+        return res.status(415).json({ success: false, error: "Thiếu dữ liệu tệp tải lên hợp lệ." });
       }
+
+      const secInspect = inspectUploadedBufferSecurity(fileBuf, fileName);
+      if (!secInspect.safe) {
+        return res.status(415).json({
+          success: false,
+          error: secInspect.reason || "Tệp tải lên không vượt qua kiểm định bảo mật Lớp 5.",
+          security_layer: "Layer-5-MagicByte-Inspector",
+        });
+      }
+      if (createHash("sha256").update(fileBuf).digest("hex") !== fileHash) {
+        _securityStats.maliciousUploadsBlocked += 1;
+        return res.status(400).json({
+          success: false,
+          error: "Mã băm SHA-256 của tệp không khớp với dữ liệu gốc (nghi ngờ can thiệp gói tin).",
+          security_layer: "Layer-5-SHA256-Integrity",
+        });
+      }
+
+      const uploaded = await uploadBufferToDiscordArchiveChannel(fileBuf, fileName, {
+        subject,
+        estimatedLevel: String(body.estimatedLevel || "Khối 12"),
+        authorName,
+        fileHash,
+      });
+      const archived = uploaded?.ok && uploaded.directUrl && /^\d+$/.test(uploaded.messageId);
+      const fallbackBase64ForBot = archived ? null : fileBuf.toString("base64");
+      if (fallbackBase64ForBot?.length > 7_500_000) {
+        return res.status(503).json({ success: false, error: "Kho tệp tạm thời không khả dụng." });
+      }
+      const targetChannelId = archived ? uploaded.channelId : DISCORD_DATABASE_CHANNEL_ID;
+      const targetMessageId = archived ? uploaded.messageId : 0;
+      const targetJumpUrl = archived ? uploaded.jumpUrl
+        : `https://discord.com/channels/${DISCORD_GUILD_ID}/${targetChannelId}`;
+      const directCdnUrl = archived ? uploaded.directUrl : null;
+      const queueStatus = archived ? "synced_discord" : "pending_bot";
 
       const rawExamTrack = String(body.examTrack || "THUONG").toUpperCase();
       const normExamTrack = ["THUONG", "CHUYEN", "HSG", "QUOC_TE"].includes(rawExamTrack)
@@ -1862,7 +1809,7 @@ export default async function handler(req, res) {
           subject,
           title,
           fileName,
-          Math.max(0, Number(body.fileSizeBytes || 0)),
+          fileBuf.length,
           String(body.fileType || "PDF").slice(0, 20),
           String(body.estimatedLevel || "Khối 12").slice(0, 80),
           Math.max(0, Number(body.questionCount || 0)),
@@ -1892,26 +1839,20 @@ export default async function handler(req, res) {
           fallbackBase64ForBot,
           "web",
         ]
-      );
+      ).catch(() => null);
 
-      const newDocId = insRes.lastInsertRowId || 0;
+      const newDocId = insRes?.lastInsertRowId;
+      if (insRes?.affectedRows !== 1 || !newDocId) {
+        return res.status(503).json({ success: false, error: "Không thể lưu tài liệu vào kho." });
+      }
       if (newDocId && directCdnUrl) {
-        const nowSec = Math.floor(Date.now() / 1000);
-        await executeTurso(
-          `INSERT INTO bot_kv_store (key, value, updated_at) VALUES (?, ?, ?)
-           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-          [
-            `doc_cdn_${newDocId}`,
-            JSON.stringify({
-              direct_url: directCdnUrl,
-              file_name: fileName,
-              file_type: String(body.fileType || "PDF"),
-              channel_id: targetChannelId,
-              message_id: targetMessageId,
-            }),
-            nowSec,
-          ]
-        ).catch(() => {});
+        await setKvValue(`doc_cdn_${newDocId}`, {
+          direct_url: directCdnUrl,
+          file_name: fileName,
+          file_type: String(body.fileType || "PDF"),
+          channel_id: targetChannelId,
+          message_id: targetMessageId,
+        }).catch(() => {});
       }
 
       if (queueStatus === "pending_bot" && newDocId) {
@@ -2358,26 +2299,6 @@ export default async function handler(req, res) {
       (pathname === "/api/study/profile" || pathname.startsWith("/api/study/profile/")) &&
       req.method === "GET"
     ) {
-      await executeTurso(
-        `CREATE TABLE IF NOT EXISTS study_profiles (
-          discord_id INTEGER PRIMARY KEY,
-          username TEXT,
-          display_name TEXT,
-          avatar_url TEXT,
-          current_streak INTEGER DEFAULT 0,
-          max_streak INTEGER DEFAULT 0,
-          last_study_date TEXT DEFAULT '',
-          study_xp INTEGER DEFAULT 0,
-          pomodoro_count INTEGER DEFAULT 0,
-          study_minutes INTEGER DEFAULT 0,
-          exams_completed INTEGER DEFAULT 0,
-          docs_contributed INTEGER DEFAULT 0,
-          dream_school TEXT DEFAULT '',
-          dream_score TEXT DEFAULT '',
-          updated_at TEXT NOT NULL
-        )`
-      ).catch(() => {});
-
       const pathParts = pathname.split("/");
       const idFromPath = pathParts.length > 4 ? pathParts[4] : "";
       const discordId = (idFromPath || searchParams.get("discord_id") || "").trim();
@@ -2393,42 +2314,20 @@ export default async function handler(req, res) {
       const nowIso = new Date().toISOString();
 
       const [profRes, contribRes] = await Promise.all([
-        executeTurso("SELECT * FROM study_profiles WHERE discord_id = ? LIMIT 1", [discordId]),
+        executeTurso(
+          "SELECT *, CAST(discord_id AS TEXT) AS discord_id_text FROM study_profiles WHERE discord_id = ? LIMIT 1",
+          [discordId]
+        ).catch((err) => {
+          if (/no such table: study_profiles\b/.test(err.message)) return { rows: [] };
+          throw err;
+        }),
         executeTurso("SELECT COUNT(*) as cnt FROM documents_archive WHERE author_id = ?", [
           discordId,
         ]).catch(() => ({ rows: [{ cnt: 0 }] })),
       ]);
 
       const realContrib = Number(contribRes.rows[0]?.cnt || 0);
-      let row = profRes.rows[0];
-      if (!row) {
-        const initXp = realContrib * 50;
-        await executeTurso(
-          `INSERT OR IGNORE INTO study_profiles
-           (discord_id, username, display_name, avatar_url, current_streak, max_streak,
-            last_study_date, study_xp, pomodoro_count, study_minutes, exams_completed,
-            docs_contributed, dream_school, dream_score, updated_at)
-           VALUES (?, ?, ?, ?, 0, 0, '', ?, 0, 0, 0, ?, '', '', ?)`,
-          [discordId, username, displayName, avatarUrl, initXp, realContrib, nowIso]
-        ).catch(() => {});
-        row = {
-          discord_id: discordId,
-          username,
-          display_name: displayName,
-          avatar_url: avatarUrl,
-          current_streak: 0,
-          max_streak: 0,
-          last_study_date: "",
-          study_xp: initXp,
-          pomodoro_count: 0,
-          study_minutes: 0,
-          exams_completed: 0,
-          docs_contributed: realContrib,
-          dream_school: "",
-          dream_score: "",
-          updated_at: nowIso,
-        };
-      }
+      const row = profRes.rows[0] || {};
 
       const lastDate = String(row.last_study_date || "");
       const rawStreak = Number(row.current_streak || 0);
@@ -2438,11 +2337,14 @@ export default async function handler(req, res) {
       const docsContrib = Math.max(Number(row.docs_contributed || 0), realContrib);
       const xp = Math.max(Number(row.study_xp || 0), docsContrib * 50);
       const rankInfo = computeStudyRank(xp);
+      const viewer = await verifyDiscordBearerToken(req);
+      const isOwner = viewer?.id === discordId;
+      res.setHeader("Cache-Control", "private, no-store");
 
       return res.status(200).json({
         success: true,
         profile: {
-          discord_id: String(row.discord_id || discordId),
+          discord_id: row.discord_id_text || discordId,
           username: String(row.username || username),
           display_name: String(row.display_name || displayName),
           avatar_url: String(row.avatar_url || avatarUrl),
@@ -2459,8 +2361,8 @@ export default async function handler(req, res) {
           study_minutes: Number(row.study_minutes || 0),
           exams_completed: Number(row.exams_completed || 0),
           docs_contributed: docsContrib,
-          dream_school: String(row.dream_school || ""),
-          dream_score: String(row.dream_score || ""),
+          dream_school: isOwner ? String(row.dream_school || "") : "",
+          dream_score: isOwner ? String(row.dream_score || "") : "",
           updated_at: String(row.updated_at || nowIso),
         },
       });
@@ -2975,13 +2877,14 @@ export default async function handler(req, res) {
     }
 
     if (pathname === "/api/study/leaderboard" && req.method === "GET") {
+      if (!HAS_TURSO) return res.status(503).json({ error: "Backend not configured" });
       const { todayStr, yesterdayStr } = getVnDates();
       const [profRes, contribRes] = await Promise.all([
         executeTurso(
-          `SELECT * FROM study_profiles ORDER BY study_xp DESC, current_streak DESC LIMIT 30`
+          `SELECT *, CAST(discord_id AS TEXT) AS discord_id_text FROM study_profiles ORDER BY study_xp DESC, current_streak DESC LIMIT 30`
         ).catch(() => ({ rows: [] })),
         executeTurso(
-          `SELECT author_name, MAX(author_id) as aid, COUNT(*) as cnt
+          `SELECT author_name, CAST(MAX(author_id) AS TEXT) as aid, COUNT(*) as cnt
            FROM documents_archive
            WHERE author_name IS NOT NULL AND author_name != ''
            GROUP BY author_name
@@ -2991,7 +2894,7 @@ export default async function handler(req, res) {
 
       const map = new Map();
       for (const r of profRes.rows) {
-        const key = String(r.discord_id || r.username || r.display_name);
+        const key = String(r.discord_id_text || r.username || r.display_name);
         const lastD = String(r.last_study_date || "");
         const actStreak =
           lastD === todayStr || lastD === yesterdayStr ? Number(r.current_streak || 0) : 0;
@@ -3000,7 +2903,7 @@ export default async function handler(req, res) {
         const rInfo = computeStudyRank(xp);
         map.set(key, {
           rank: 0,
-          discord_id: String(r.discord_id || ""),
+          discord_id: r.discord_id_text || "",
           display_name: String(r.display_name || r.username || "Học viên Orbit"),
           username: String(r.username || ""),
           avatar_url: String(r.avatar_url || ""),
@@ -3013,8 +2916,6 @@ export default async function handler(req, res) {
           study_minutes: Number(r.study_minutes || 0),
           exams_completed: Number(r.exams_completed || 0),
           docs_contributed: Number(r.docs_contributed || 0),
-          dream_school: String(r.dream_school || ""),
-          dream_score: String(r.dream_score || ""),
         });
       }
 
@@ -3054,8 +2955,6 @@ export default async function handler(req, res) {
             study_minutes: 0,
             exams_completed: 0,
             docs_contributed: cnt,
-            dream_school: "",
-            dream_score: "",
           });
         }
       }
@@ -3174,9 +3073,11 @@ export default async function handler(req, res) {
         });
       }
 
-      // Nếu client đính kèm Bearer token từ bước 1 OAuth, bắt buộc ID trong token phải khớp với discord_id
       const verifiedUser = await verifyDiscordBearerToken(req);
-      if (verifiedUser && String(verifiedUser.id) !== discordId) {
+      if (!verifiedUser?.id) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      if (String(verifiedUser.id) !== discordId) {
         return res.status(403).json({
           error: "Forbidden",
           message: "Tài khoản Discord đang ủy quyền không khớp với mã xác minh.",
@@ -3193,10 +3094,9 @@ export default async function handler(req, res) {
         attemptInfo.resetAt = Date.now() + 300000;
       }
       if (attemptInfo.count >= 5) {
-        await executeTurso("DELETE FROM web_verify_codes WHERE discord_id = ?", [discordId]).catch(() => {});
         return res.status(429).json({
           error: "Too Many Attempts",
-          message: "Bạn đã nhập sai quá 5 lần. Mã xác minh đã bị hủy tự động, vui lòng lấy mã mới trong kênh #🔐・verify!",
+          message: "Bạn đã nhập sai quá 5 lần. Vui lòng thử lại sau.",
         });
       }
 
@@ -3214,71 +3114,39 @@ export default async function handler(req, res) {
         ).catch(() => {});
 
         const codeRes = await executeTurso(
-          `SELECT code, expires_at, username, display_name, avatar_url
-           FROM web_verify_codes
-           WHERE discord_id = ? LIMIT 1`,
-          [discordId]
+          `DELETE FROM web_verify_codes
+           WHERE discord_id = ? AND code = ? AND expires_at >= unixepoch()
+           RETURNING username, display_name, avatar_url`,
+          [discordId, cleanCode]
         );
-        const row = codeRes.rows?.[0];
-
-        if (row) {
-          const nowSec = Math.floor(Date.now() / 1000);
-          const expiresAt = Number(row.expires_at || 0);
-          const savedCode = String(row.code || "").trim();
-
-          if (nowSec > expiresAt) {
-            await executeTurso("DELETE FROM web_verify_codes WHERE discord_id = ?", [discordId]).catch(() => {});
-            return res.status(400).json({
-              error: "Code expired",
-              message: "Mã xác minh đã hết hạn (quá 5 phút). Vui lòng bấm nút lấy mã mới trong kênh #🔐・verify!",
-            });
-          }
-
-          if (savedCode !== cleanCode) {
-            attemptInfo.count += 1;
-            globalThis._verifyCodeAttempts.set(discordId, attemptInfo);
-            return res.status(400).json({
-              error: "Invalid code",
-              message: "Mã xác minh không chính xác (hoặc đã bị hủy do bạn vừa ấn tạo mã mới). Vui lòng nhập mã 6 số mới nhất!",
-            });
-          }
-
-          // Mã hợp lệ -> Hủy mã ngay sau khi dùng 1 lần & xóa bộ đếm lỗi
-          globalThis._verifyCodeAttempts.delete(discordId);
-          await executeTurso("DELETE FROM web_verify_codes WHERE discord_id = ?", [discordId]).catch(() => {});
-          forwardRpcToBot("POST", "/api/account/verify-code", {}, body, 1500).catch(() => {});
-
-          const rawAuth = req.headers.authorization || "";
-          const rawToken = rawAuth.startsWith("Bearer ") ? rawAuth.slice(7).trim() : "";
-          if (rawToken) {
-            setHttpOnlySessionCookie(res, rawToken);
-          }
-
-          return res.status(200).json({
-            success: true,
-            verified_code: true,
-            user: {
-              id: discordId,
-              username: String(row.username || discordId),
-              global_name: String(row.display_name || row.username || discordId),
-              avatar: row.avatar_url || "https://orbit-psi-black.vercel.app/server_icon.png",
-              email: `${row.username || discordId}@discord.orbit.vn`,
-              verified: true,
-              connectedAt: new Date().toISOString(),
-            },
+        if (codeRes.rows.length !== 1) {
+          attemptInfo.count += 1;
+          globalThis._verifyCodeAttempts.set(discordId, attemptInfo);
+          return res.status(400).json({
+            error: "Invalid or expired code",
+            message: "Mã xác minh không hợp lệ hoặc đã hết hạn. Vui lòng lấy mã mới trong kênh #🔐・verify.",
           });
         }
-      } catch {}
 
-      // Fallback hỏi trực tiếp Bot qua RPC nếu Turso chưa kịp đồng bộ
-      const rpcCode = await forwardRpcToBot("POST", "/api/account/verify-code", {}, body, 4500);
-      if (rpcCode.status === 202) {
-        return res.status(400).json({
-          error: "No active code",
-          message: "Bạn chưa lấy mã xác minh hoặc mã đã được sử dụng. Hãy vào kênh #🔐・verify trên Discord và bấm nút 'Lấy Mã Đăng Nhập Web (5 Phút) 🔑'!",
+        const [row] = codeRes.rows;
+        globalThis._verifyCodeAttempts.delete(discordId);
+        setHttpOnlySessionCookie(res, getDiscordAccessToken(req));
+        return res.status(200).json({
+          success: true,
+          verified_code: true,
+          user: {
+            id: discordId,
+            username: String(row.username || discordId),
+            global_name: String(row.display_name || row.username || discordId),
+            avatar: row.avatar_url || "https://orbit-psi-black.vercel.app/server_icon.png",
+            email: `${row.username || discordId}@discord.orbit.vn`,
+            verified: true,
+            connectedAt: new Date().toISOString(),
+          },
         });
+      } catch {
+        return res.status(503).json({ error: "Kho mã xác minh tạm thời không khả dụng." });
       }
-      return res.status(rpcCode.status).json(rpcCode.body);
     }
 
     // 6c. GET /api/forum/threads (Đồng bộ Diễn Đàn Orbit 2 chiều Web <-> Discord #💡・diễn-đàn)
@@ -3299,7 +3167,7 @@ export default async function handler(req, res) {
         const allThreads = [
           ...(activeRes.ok && Array.isArray(activeRes.data?.threads) ? activeRes.data.threads : []),
           ...(archivedRes.ok && Array.isArray(archivedRes.data?.threads) ? archivedRes.data.threads : []),
-        ].filter((t) => String(t.parent_id) === String(DISCORD_FORUM_CHANNEL_ID));
+        ].filter(isOrbitForumThread);
 
         const threadsList = allThreads.map((t) => {
           let category = "Góc thắc mắc";
@@ -3354,6 +3222,10 @@ export default async function handler(req, res) {
     const forumThreadMatch = pathname.match(/^\/api\/forum\/threads\/(\d+)(?:\/messages)?$/);
     if (forumThreadMatch && req.method === "GET") {
       const threadId = forumThreadMatch[1];
+      const forumThread = await getOrbitForumThread(threadId);
+      if (!forumThread.data) {
+        return res.status(forumThread.status).json({ error: "Không thể truy cập chủ đề diễn đàn." });
+      }
       // 1. Thử gọi RPC sang Bot
       const rpcDetail = await forwardRpcToBot("GET", `/api/forum/threads/${threadId}`, {}, null, 3000);
       if (rpcDetail.status === 200 && Array.isArray(rpcDetail.body?.messages)) {
@@ -3362,10 +3234,7 @@ export default async function handler(req, res) {
 
       // 2. Trực tiếp gọi Discord REST API
       try {
-        const [threadRes, msgsRes] = await Promise.all([
-          callDiscordRest(`/channels/${threadId}`),
-          callDiscordRest(`/channels/${threadId}/messages?limit=50`),
-        ]);
+        const msgsRes = await callDiscordRest(`/channels/${threadId}/messages?limit=50`);
 
         const rawMsgs = msgsRes.ok && Array.isArray(msgsRes.data) ? msgsRes.data : [];
         rawMsgs.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
@@ -3402,11 +3271,10 @@ export default async function handler(req, res) {
           };
         });
 
-        const threadInfo = threadRes.ok ? threadRes.data : {};
         return res.status(200).json({
           thread: {
             id: threadId,
-            title: threadInfo.name || "Chủ đề thảo luận",
+            title: forumThread.data.name || "Chủ đề thảo luận",
             message_count: parsedMessages.length,
           },
           messages: parsedMessages,
@@ -3468,7 +3336,6 @@ export default async function handler(req, res) {
       const title = sanitizeDiscordMentions(rawTitle).slice(0, 100);
       const content = sanitizeDiscordMentions(rawContent).slice(0, 3500);
       const sanitizedPayload = {
-        ...bodyData,
         title,
         content,
         category,
@@ -3545,6 +3412,10 @@ export default async function handler(req, res) {
       }
 
       const threadId = forumPostMsgMatch[1];
+      const forumThread = await getOrbitForumThread(threadId);
+      if (!forumThread.data) {
+        return res.status(forumThread.status).json({ error: "Không thể truy cập chủ đề diễn đàn." });
+      }
       let bodyData = {};
       try {
         bodyData = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -3580,7 +3451,6 @@ export default async function handler(req, res) {
 
       const content = sanitizeDiscordMentions(rawContent).slice(0, 2000);
       const sanitizedPayload = {
-        ...bodyData,
         content,
         author_id: authorId,
         author_name: authorName,
@@ -3595,7 +3465,8 @@ export default async function handler(req, res) {
         sanitizedPayload,
         4500
       );
-      if (rpcMsg.status >= 200 && rpcMsg.status < 300 && rpcMsg.body?.message_id) {
+      if (rpcMsg.status >= 200 && rpcMsg.status < 300 &&
+          (rpcMsg.body?.message_id || rpcMsg.body?.message?.id)) {
         return res.status(201).json(rpcMsg.body);
       }
 
@@ -3669,7 +3540,7 @@ export default async function handler(req, res) {
         const liveRpc = await forwardRpcToBot(
           "GET",
           `/api/admin/bootstrap?guild_id=${encodeURIComponent(reqGuildId || DISCORD_GUILD_ID)}`,
-          { },
+          adminRpcHeaders(req),
           null,
           3500
         );
@@ -3756,7 +3627,7 @@ export default async function handler(req, res) {
         const liveRpc = await forwardRpcToBot(
           "GET",
           pathname + (parsedUrl.search || ""),
-          { },
+          adminRpcHeaders(req),
           null,
           3200
         );
@@ -3773,7 +3644,7 @@ export default async function handler(req, res) {
       const liveRpc = await forwardRpcToBot(
         "GET",
         pathname + (parsedUrl.search || ""),
-        { },
+        adminRpcHeaders(req),
         null,
         3500
       );
@@ -3801,7 +3672,7 @@ export default async function handler(req, res) {
 
       if (action === "delete") {
         await executeTurso(`DELETE FROM documents_archive WHERE id IN (${placeholders})`, docIds);
-        await forwardRpcToBot("POST", pathname, { }, body, 2000).catch(() => {});
+        await forwardRpcToBot("POST", pathname, adminRpcHeaders(req), body, 2000).catch(() => {});
         return res.status(200).json({
           success: true,
           deleted_ids: docIds,
@@ -3823,7 +3694,7 @@ export default async function handler(req, res) {
           [...params, ...docIds]
         );
       }
-      await forwardRpcToBot("POST", pathname, { }, body, 2000).catch(() => {});
+      await forwardRpcToBot("POST", pathname, adminRpcHeaders(req), body, 2000).catch(() => {});
       return res.status(200).json({
         success: true,
         updated_ids: docIds,
@@ -3845,7 +3716,7 @@ export default async function handler(req, res) {
         await forwardRpcToBot(
           "DELETE",
           pathname,
-          { },
+          adminRpcHeaders(req),
           null,
           1500
         );
@@ -3883,7 +3754,7 @@ export default async function handler(req, res) {
         await forwardRpcToBot(
           "PATCH",
           pathname,
-          { },
+          adminRpcHeaders(req),
           body,
           1500
         );
@@ -4163,14 +4034,11 @@ Trả về đúng 1 JSON:
       return res.status(200).json({ success: false, reason: "timeout" });
     }
 
-    // 9c. POST /api/documents/upload — Trả về ngay 202 để Client lưu qua /api/documents/submit lên Turso Cloud (5GB)
-    // và kích hoạt Bot đồng bộ sang Discord #database trong 2.5s (tránh treo 8.2s hoặc lỗi 400 multipart qua JSON RPC)
     if (pathname === "/api/documents/upload" && req.method === "POST") {
-      return res.status(202).json({
-        success: true,
-        queued: true,
-        mode: "turso_direct_edge",
-        message: "Đang đồng bộ trực tiếp tài liệu lên Turso Cloud & Discord Bot...",
+      return res.status(415).json({
+        success: false,
+        code: "submit_required",
+        error: "Vui lòng gửi dữ liệu tệp Base64 qua /api/documents/submit.",
       });
     }
 
@@ -4246,7 +4114,7 @@ Trả về đúng 1 JSON:
     // 9d-3. POST /api/documents/trigger_45s_scan — Kích hoạt chu kỳ 45s Bot quét các đề đã tổng hợp
     if (pathname === "/api/documents/trigger_45s_scan" && req.method === "POST") {
       // 1. Đánh thức Bot xử lý hàng đợi 45s qua cầu nối 7 lớp
-      const botScanPromise = forwardRpcToBot("POST", "/api/documents/trigger_45s_scan", {}, req.body || {}, 3800).catch(() => null);
+      const botScanPromise = forwardRpcToBot("POST", pathname, adminRpcHeaders(req), req.body || {}, 3800).catch(() => null);
 
       // 2. Đồng thời quét & chuẩn hóa tối đa 6 đề đã tổng hợp chưa được đóng dấu CLOUD_DEEP_VERIFIED trên Turso Cloud (16K context mỗi đề)
       const unvRes = await executeTurso(
@@ -4337,7 +4205,7 @@ Trả về đúng 1 JSON:
           school
         );
 
-        await executeTurso(
+        const updated = await executeTurso(
           `UPDATE documents_archive
            SET subject = ?,
                estimated_level = ?,
@@ -4347,10 +4215,10 @@ Trả về đúng 1 JSON:
                notes = ?,
                verdict = 'CLOUD_DEEP_VERIFIED',
                confidence = 0.98
-           WHERE id = ?`,
+           WHERE id = ? AND (verdict IS NULL OR verdict != 'CLOUD_DEEP_VERIFIED')`,
           [subj, estLevel, trackLabel, school, acYear, built.examDescription, docId]
-        ).catch(() => {});
-        cloudUpdatedCount += 1;
+        ).catch(() => null);
+        cloudUpdatedCount += updated?.affectedRows || 0;
       }
 
       const botRes = await botScanPromise;
@@ -4408,7 +4276,7 @@ Trả về đúng 1 JSON:
         message:
           batchUpdated > 0
             ? `Chu kỳ 45s hoàn tất: Bot đã quét & chuẩn hóa AI Agent ${batchUpdated} đề đã tổng hợp (${verifiedDocs}/${totalDocs} đề đạt chuẩn)!`
-            : `Toàn bộ ${verifiedDocs}/${totalDocs} đề đã tổng hợp đều đã được Bot quét và đóng dấu CLOUD_DEEP_VERIFIED!`,
+            : `Chu kỳ 45s không cập nhật thêm đề nào (${verifiedDocs}/${totalDocs} đề đạt chuẩn).`,
       };
       await setKvValue("bot_45s_scanner_status", scannerPayload).catch(() => {});
       return res.status(200).json(scannerPayload);
@@ -4428,7 +4296,7 @@ Trả về đúng 1 JSON:
       const rpcSys = await forwardRpcToBot(
         "POST",
         pathname,
-        { },
+        adminRpcHeaders(req),
         req.body || {},
         3500
       );
@@ -4593,10 +4461,9 @@ Trả về đúng 1 JSON:
         WEB_SUBJECT_FULL_MAP[WEB_SUBJECT_SHORT_MAP[subject.toUpperCase()] || "Tổng hợp"] ||
         "Phổ thông";
 
-      let apiKey = process.env.NVIDIA_API_KEY || localEnvVars.NVIDIA_API_KEY || "";
+      let apiKey = process.env.NVIDIA_API_KEY || "";
       let baseUrl =
         process.env.NVIDIA_BASE_URL ||
-        localEnvVars.NVIDIA_BASE_URL ||
         "https://integrate.api.nvidia.com/v1";
       if (!apiKey) {
         const kvCfg = await getKvValue("nvidia_cloud_config");
@@ -4719,6 +4586,7 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
       if (!check.ok) {
         return res.status(403).json({ error: "Forbidden", message: "Yêu cầu quyền Quản trị viên" });
       }
+      Object.assign(rpcHeaders, adminRpcHeaders(req));
       rpcHeaders["X-Verified-Admin-Id"] = String(check.admin.user_id);
     }
 
