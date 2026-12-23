@@ -1215,33 +1215,6 @@ body {
   .hh-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
   .hh-pill--mint { color: var(--hh-mint); background: rgba(52, 211, 153, 0.14); }
 
-  .hh-bg-music-toggle {
-    position: fixed;
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    z-index: 210;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid rgba(255, 255, 255, .22);
-    border-radius: 999px;
-    background: rgba(19, 24, 44, .86);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease;
-  }
-  .hh-bg-music-toggle[data-playing='true'] { border-color: rgba(255, 79, 203, .55); background: rgba(29, 20, 48, .88); }
-  .hh-bg-music-toggle:hover { background: rgba(34, 26, 56, .94); }
-  .hh-bg-music-toggle:active { transform: scale(0.96); }
-  .hh-bg-music-toggle:focus-visible { outline: 2px solid var(--hh-petal); outline-offset: 2px; }
-  body:has([role='dialog']) .hh-bg-music-toggle { z-index: 5; }
-
   /* Kênh cộng đồng */
   .hh-channels { display: grid; gap: 16px; }
   @media (min-width: 900px) { .hh-channels { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }

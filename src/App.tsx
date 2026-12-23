@@ -17,7 +17,6 @@ import { ChapterRail, ChapterOpener } from './components/hh/Chapters';
 import { Reveal } from './components/hh/Reveal';
 import { loadDashboard, preloadHubWhenIdle } from './hubLoader';
 import { sound } from './utils/audio';
-import { BackgroundMusic } from './components/BackgroundMusic';
 import { AppView as View, DashboardTab as Tab, parseAppRoute, buildAppRoutePath } from './utils/routeParser';
 
 /**
@@ -226,7 +225,6 @@ export const App: React.FC = () => {
       {/* Nền vũ trụ Orbit (AmbientField Canvas + CursorAura) dùng chung xuyên suốt Home & Hub, không remount */}
       <AmbientField mode={activeView} />
       <CursorAura />
-      <BackgroundMusic />
 
       {activeView === 'home' ? (
         <div key="view-home" className="hh-view-stage relative z-10 w-full min-h-dvh">
