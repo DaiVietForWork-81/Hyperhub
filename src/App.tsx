@@ -19,7 +19,7 @@ export const App: React.FC = () => {
     const onGlobalClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement | null)?.closest('button, a, [role="tab"], [role="checkbox"]');
       if (!target) return;
-      if (target.classList.contains('hh-btn') || target.classList.contains('hh-sound-btn') || target.classList.contains('hh-nav-item')) {
+      if (target.classList.contains('hh-btn') || target.classList.contains('hh-sound-btn') || target.classList.contains('hh-nav-item') || target.classList.contains('hh-drawer-item')) {
         return;
       }
       if (target.getAttribute('role') === 'tab') {

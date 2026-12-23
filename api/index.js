@@ -73,6 +73,7 @@ const _securityStats = {
   rateLimitedCount: 0,
   blockedPayloadsCount: 0,
   blockedFilesCount: 0,
+  maliciousUploadsBlocked: 0,
   unauthorizedAdminAttempts: 0,
   hmacVerifiedRpcCount: 0,
   startedAt: Math.floor(Date.now() / 1000),
@@ -3075,9 +3076,11 @@ export default async function handler(req, res) {
 
       const verifiedUser = await verifyDiscordBearerToken(req);
       if (!verifiedUser?.id) {
+        recordAuthFailure(req);
         return res.status(401).json({ error: "Unauthorized" });
       }
       if (String(verifiedUser.id) !== discordId) {
+        recordAuthFailure(req);
         return res.status(403).json({
           error: "Forbidden",
           message: "Tài khoản Discord đang ủy quyền không khớp với mã xác minh.",
@@ -3119,16 +3122,18 @@ export default async function handler(req, res) {
            RETURNING username, display_name, avatar_url`,
           [discordId, cleanCode]
         );
+        const accessToken = getDiscordAccessToken(req);
+        const rpcHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
         if (codeRes.rows.length !== 1) {
-          // Structurally distinct fail-closed fallback: retry once via Bot RPC (SQLite/Bot storage) forwarding the verified Bearer token.
-          const accessToken = getDiscordAccessToken(req);
-          const rpcHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
-          const rpcCode = await forwardRpcToBot("POST", "/api/account/verify-code", rpcHeaders, { discord_id: discordId, code: cleanCode }, 4500)
-            .catch(() => ({ status: 503, body: {} }));
-          if (rpcCode.status === 200 && rpcCode.body?.verified_code && String(rpcCode.body?.user?.id || "") === discordId) {
-            globalThis._verifyCodeAttempts.delete(discordId);
-            setHttpOnlySessionCookie(res, accessToken);
-            return res.status(200).json(rpcCode.body);
+          // Structurally distinct fail-closed fallback: retry direct Bot RPC only (never queue a delayed burn on Turso-only mode).
+          if (BOT_API_ORIGIN) {
+            const rpcCode = await forwardRpcToBot("POST", "/api/account/verify-code", rpcHeaders, { discord_id: discordId, code: cleanCode }, 4500)
+              .catch(() => ({ status: 503, body: {} }));
+            if (rpcCode.status === 200 && rpcCode.body?.verified_code && String(rpcCode.body?.user?.id || "") === discordId) {
+              globalThis._verifyCodeAttempts.delete(discordId);
+              setHttpOnlySessionCookie(res, accessToken);
+              return res.status(200).json(rpcCode.body);
+            }
           }
           attemptInfo.count += 1;
           globalThis._verifyCodeAttempts.set(discordId, attemptInfo);
@@ -3140,7 +3145,11 @@ export default async function handler(req, res) {
 
         const [row] = codeRes.rows;
         globalThis._verifyCodeAttempts.delete(discordId);
-        setHttpOnlySessionCookie(res, getDiscordAccessToken(req));
+        // Best-effort single-use burn of Bot SQLite copy when direct Bot bridge is configured.
+        if (BOT_API_ORIGIN && accessToken) {
+          forwardRpcToBot("POST", "/api/account/verify-code", rpcHeaders, { discord_id: discordId, code: cleanCode }, 1200).catch(() => {});
+        }
+        setHttpOnlySessionCookie(res, accessToken);
         return res.status(200).json({
           success: true,
           verified_code: true,
@@ -4384,7 +4393,7 @@ Trả về đúng 1 JSON:
           remote_hash: webRepo?.hash || "main",
           github_api_online: ghOnline,
           repos: repoResults,
-          vault_channel_id: DISCORD_UNLIMITED_ARCHIVE_CHANNEL_ID,
+          vault_channel_id: DISCORD_DATABASE_CHANNEL_ID,
           security_shield: "7-Layer-Active",
           commits: commits.length > 0 ? commits : kvUpd?.data?.commits || [],
           checked_at: new Date().toISOString(),
@@ -4405,7 +4414,7 @@ Trả về đúng 1 JSON:
         origin: "https://orbit-psi-black.vercel.app",
         bridge_mode: "direct_bot_web_7layer_shield",
         webhook_disabled: true,
-        vault_channel_id: DISCORD_UNLIMITED_ARCHIVE_CHANNEL_ID,
+        vault_channel_id: DISCORD_DATABASE_CHANNEL_ID,
         triggered_at: new Date().toISOString(),
       }).catch(() => {});
 
@@ -4413,7 +4422,7 @@ Trả về đúng 1 JSON:
         success: true,
         mode: "direct_bot_web_7layer_shield",
         webhook_disabled: true,
-        vault_channel_id: DISCORD_UNLIMITED_ARCHIVE_CHANNEL_ID,
+        vault_channel_id: DISCORD_DATABASE_CHANNEL_ID,
         message:
           pathname === "/api/system/reload"
             ? "Đã làm mới cấu hình Cloud & gửi tín hiệu Hot-Reload trực tiếp tới Bot qua Cầu nối Bảo mật 7 Lớp!"
@@ -4594,10 +4603,10 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
     if (isAdminAction) {
       const check = await verifyAdminAccess(req);
       if (!check.ok) {
+        recordAuthFailure(req);
         return res.status(403).json({ error: "Forbidden", message: "Yêu cầu quyền Quản trị viên" });
       }
       Object.assign(rpcHeaders, adminRpcHeaders(req));
-      rpcHeaders["X-Verified-Admin-Id"] = String(check.admin.user_id);
     }
 
     const rpcRes = await forwardRpcToBot(
@@ -4612,12 +4621,13 @@ Trình bày mạch lạc bằng tiếng Việt (tối đa 180 từ): (1) Phươn
     if (err?.code === "BACKEND_NOT_CONFIGURED") {
       return res.status(503).json({
         error: "Backend not configured",
-        message: err.message,
+        message: "Hệ thống backend tạm thời chưa được cấu hình.",
       });
     }
+    console.error("[Vercel Bridge Error]", err?.message || err);
     return res.status(500).json({
       error: "Vercel Bridge Error",
-      message: err?.message || "Lỗi xử lý cầu nối Vercel.",
+      message: "Lỗi xử lý cầu nối máy chủ.",
     });
   }
 }

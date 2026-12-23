@@ -426,6 +426,7 @@ export const ExamCountdown: React.FC = () => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const modalCloseRef = useRef<HTMLButtonElement>(null);
+  const modalDialogRef = useRef<HTMLDivElement>(null);
   const [quoteIdx, setQuoteIdx] = useState<number>(0);
 
   const handleSelectMode = (mode: ExamMode) => {
@@ -449,22 +450,42 @@ export const ExamCountdown: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  // Hỗ trợ đóng Modal bằng phím Escape & khóa cuộn nền
+  // Hỗ trợ đóng Modal bằng phím Escape, giữ focus bên trong & trả focus khi đóng
   useEffect(() => {
     if (!isChecklistOpen) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.__lenis?.stop();
     modalCloseRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsChecklistOpen(false);
+      if (e.key === 'Escape') {
+        setIsChecklistOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && modalDialogRef.current) {
+        const focusables = modalDialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
       window.__lenis?.start();
+      prevFocused?.focus();
     };
   }, [isChecklistOpen]);
 
@@ -713,7 +734,7 @@ export const ExamCountdown: React.FC = () => {
             if (e.target === e.currentTarget) setIsChecklistOpen(false);
           }}
         >
-          <div className="hh-modal-dialog">
+          <div ref={modalDialogRef} className="hh-modal-dialog">
             <div className="hh-modal-head">
               <div>
                 <span className="hh-tag">Danh mục kiểm tra trước giờ G</span>
@@ -757,10 +778,10 @@ export const ExamCountdown: React.FC = () => {
                     >
                       {checked ? <CheckCircle2 className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
                     </span>
-                    <div>
-                      <h4 className="hh-cd-session-title">{item.title}</h4>
-                      <p className="hh-cd-session-sub">{item.desc}</p>
-                    </div>
+                    <span>
+                      <span className="hh-cd-session-title block">{item.title}</span>
+                      <span className="hh-cd-session-sub block">{item.desc}</span>
+                    </span>
                     <span className="hh-tag">{item.required ? 'Bắt buộc' : 'Khuyến nghị'}</span>
                   </button>
                 );
