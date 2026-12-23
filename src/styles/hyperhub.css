@@ -1326,6 +1326,7 @@ body {
   .hh-bg-music-toggle:hover { background: rgba(34, 26, 56, .94); }
   .hh-bg-music-toggle:active { transform: scale(0.96); }
   .hh-bg-music-toggle:focus-visible { outline: 2px solid var(--hh-petal); outline-offset: 2px; }
+  body:has([role='dialog']:not(.hh-dream-scene)) .hh-bg-music-toggle { z-index: 5; }
 
   .hh-dream-scene {
     position: fixed;

@@ -20,6 +20,7 @@ import {
 } from '../utils/moetScoring';
 import type { CoursesCatalogPayload } from '../courses/types';
 import { getInitialCoursesCatalog } from '../courses/coursesCatalog';
+import { getStoredDiscordUser } from '../utils/discordAuth';
 
 const SrsReviewModal = lazy(() =>
   import('./SrsReviewModal').then((m) => ({ default: m.SrsReviewModal })),
@@ -52,10 +53,19 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
 
   const load = useCallback(() => {
     const id = ++reqIdRef.current;
+    const userId = getStoredDiscordUser()?.id;
     setLoading(true);
-    Promise.all([fetchExamAttemptsTurso(10), fetchCourseProgressTurso()])
-      .then(([attemptsRes, progressRes]) => {
-        if (id !== reqIdRef.current) return;
+    Promise.all([fetchExamAttemptsTurso(10), fetchCourseProgressTurso(), fetchSrsCardsTurso()])
+      .then(([attemptsRes, progressRes, remoteCards]) => {
+        if (id !== reqIdRef.current || userId !== getStoredDiscordUser()?.id) return;
+        let cards = getSrsMistakeCards();
+        if (remoteCards) {
+          const { merged, toPush } = mergeSrsCards(cards, remoteCards);
+          cards = merged;
+          persistSrsCards(merged);
+          if (toPush.length) void upsertSrsCardsTurso(toPush);
+        }
+        setDueCards(cards.filter((card) => Date.parse(card.nextReviewAt) <= Date.now()));
         setAttempts(attemptsRes);
         const byCourse = new Map<string, Set<string>>();
         for (const p of progressRes) {
@@ -90,9 +100,11 @@ export const StudyProgressPanel: React.FC<StudyProgressPanelProps> = ({ catalog,
 
   const openSrsReview = useCallback(async () => {
     setSrsLoading(true);
+    const userId = getStoredDiscordUser()?.id;
     try {
       const local = getSrsMistakeCards();
       const remote = await fetchSrsCardsTurso();
+      if (userId !== getStoredDiscordUser()?.id) return;
       let source = local;
       if (remote) {
         const { merged, toPush } = mergeSrsCards(local, remote);

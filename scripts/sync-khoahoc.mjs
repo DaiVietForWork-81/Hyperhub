@@ -41,6 +41,8 @@ function resolveLatestCommitSha() {
 }
 
 async function main() {
+  const dirty = execSync('git status --porcelain -- src/courses', { cwd: WEB_ROOT, encoding: 'utf8' }).trim();
+  if (dirty) throw new Error('src/courses có thay đổi chưa commit. Hãy lưu chúng trước khi đồng bộ.');
   const ref = resolveLatestCommitSha();
   const rawBase = `https://raw.githubusercontent.com/DaiVietForWork-81/khoahoc/${ref}`;
   console.log(

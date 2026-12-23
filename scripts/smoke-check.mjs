@@ -17,6 +17,34 @@ const envKeys = [
   'BOT_RPC_SECRET', 'X_BOT_SECRET', 'DISCORD_TOKEN',
   'DISCORD_BOT_TOKEN', 'VERCEL',
 ];
+const apiConfig = await loadTs('src/utils/apiConfig.ts');
+for (const origin of ['http://192.168.1.213:8080', 'http://192.168.1.213:3000', 'http://localhost:3000', 'https://orbit-psi-black.vercel.app']) {
+  globalThis.window = { location: new URL(origin), localStorage: { getItem: () => null } };
+  assert.equal(apiConfig.getApiBaseUrl(), '', origin);
+}
+delete globalThis.window;
+
+// Exercise the real gateway SRS validator; Discord and Turso are isolated network boundaries.
+delete process.env.BOT_API_URL;
+process.env.TURSO_DATABASE_URL = 'https://test-database.invalid';
+process.env.TURSO_AUTH_TOKEN = 'test-only';
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (url) => new Response(JSON.stringify(String(url).includes('discord.com')
+  ? { id: '101', verified: true }
+  : { results: [{ type: 'ok', response: { result: { cols: [], rows: [] } } }] }), { status: 200 });
+try {
+  const validator = await gateway('srs-validator');
+  const headers = { authorization: 'Bearer local-test-learner' };
+  const card = { id: 'course:course-one:quiz-one:q1', docId: 0, questionNum: 1, intervalIndex: 0, mistakeCount: 1,
+    updatedAt: new Date().toISOString(), courseSource: { courseId: 'course-one', lessonId: 'quiz-one', questionId: 'q1' } };
+  assert.equal((await request(validator, '/api/study/srs', 'POST', { cards: [card] }, headers)).code, 200);
+  assert.equal((await request(validator, '/api/study/srs', 'POST', { cards: [{ ...card, id: '1_q1' }] }, headers)).code, 400);
+  assert.equal((await request(validator, '/api/study/srs', 'POST', { cards: [{ ...card, courseSource: { ...card.courseSource, courseId: '../bad' } }] }, headers)).code, 400);
+} finally {
+  globalThis.fetch = originalFetch;
+  delete process.env.TURSO_DATABASE_URL;
+  delete process.env.TURSO_AUTH_TOKEN;
+}
 for (const key of envKeys) delete process.env[key];
 
 async function gateway(tag) {
@@ -169,6 +197,20 @@ const scoring = await loadTs('src/utils/moetScoring.ts', (source) => {
 assert.equal(scoring.isShortAnswerMatch('1,01', '1'), true);
 assert.equal(scoring.isShortAnswerMatch('1.011', '1'), false);
 assert.equal(scoring.isShortAnswerMatch('', '0'), false);
+const storedCards = new Map();
+globalThis.window = { localStorage: {
+  getItem: (key) => storedCards.get(key) ?? null,
+  setItem: (key, value) => storedCards.set(key, value),
+} };
+const cardInput = { docId: 0, docTitle: 'Course', subject: 'TOAN', questionNum: 1, questionText: 'Derivative?', correctAnswer: 'A' };
+const courseSource = { courseId: 'course-one', lessonId: 'quiz-one', questionId: 'q1' };
+const firstCard = scoring.saveSrsMistakeCard({ ...cardInput, courseSource });
+const otherCard = scoring.saveSrsMistakeCard({ ...cardInput, courseSource: { ...courseSource, courseId: 'course-two' } });
+assert.notEqual(firstCard.id, otherCard.id);
+assert.equal(scoring.saveSrsMistakeCard({ ...cardInput, courseSource }).mistakeCount, 2);
+assert.equal(scoring.getSrsMistakeCards().length, 2);
+assert.deepEqual(firstCard.courseSource, courseSource);
+delete globalThis.window;
 
 const base = {
   part1Count: 1,

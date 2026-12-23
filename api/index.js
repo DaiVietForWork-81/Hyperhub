@@ -2933,11 +2933,14 @@ export default async function handler(req, res) {
         const qNum = Number(c.questionNum);
         const intervalIdx = Number(c.intervalIndex);
         const mistakeCount = Number(c.mistakeCount);
-        const expectedId = `${docId}_q${qNum}`;
+        const source = c.courseSource;
+        const courseCard = source && typeof source === "object" &&
+          [source.courseId, source.lessonId, source.questionId].every((v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(v));
+        const expectedId = courseCard ? `course:${source.courseId}:${source.lessonId}:${source.questionId}` : `${docId}_q${qNum}`;
         const tsRaw = String(c.updatedAt || c.lastReviewedAt || "");
         const tsMs = Date.parse(tsRaw);
         if (
-          !Number.isInteger(docId) || docId <= 0 ||
+          !Number.isInteger(docId) || (courseCard ? docId !== 0 : docId <= 0) || (source != null && !courseCard) ||
           !Number.isInteger(qNum) || qNum <= 0 ||
           c.id !== expectedId ||
           !Number.isInteger(intervalIdx) || intervalIdx < 0 || intervalIdx > 4 ||

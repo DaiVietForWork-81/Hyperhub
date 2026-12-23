@@ -37,10 +37,10 @@ class WebConfig:
     # CSDL chung (Trỏ trực tiếp tới Bot/data/bot.db nơi lưu kho đề HyperHub 178+ tài liệu)
     _DATA_DB = (BOT_DIR / "data" / "bot.db").resolve()
     _ROOT_DB = (BOT_DIR / "bot.db").resolve()
-    LOCAL_DB_PATH = _DATA_DB if _DATA_DB.exists() else _ROOT_DB
+    LOCAL_DB_PATH = _DATA_DB
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        f"sqlite+aiosqlite:///{_ROOT_DB.as_posix()}"
+        f"sqlite+aiosqlite:///{LOCAL_DB_PATH.as_posix()}"
     )
 
 

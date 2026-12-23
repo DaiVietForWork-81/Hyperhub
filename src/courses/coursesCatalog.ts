@@ -66,7 +66,7 @@ export function isValidQuizLesson(lesson: CourseLesson): boolean {
 
 export function isLessonUsable(lesson: CourseLesson): boolean {
   if (lesson.type === 'video') return Boolean(toSafeYoutubeEmbedUrl(lesson.videoUrl));
-  if (lesson.type === 'document') return isSafeHttpUrl(lesson.documentUrl);
+  if (lesson.type === 'document') return (typeof lesson.content === 'string' && Boolean(lesson.content.trim())) || isSafeHttpUrl(lesson.documentUrl);
   if (lesson.type === 'quiz') return isValidQuizLesson(lesson);
   return false;
 }
@@ -126,13 +126,14 @@ const STORAGE_CACHE_KEY = 'orbit_khoahoc_catalog_v1';
 
 export const DEFAULT_COURSES_CATALOG: CoursesCatalogPayload = {
   "version": "1.0.0-scaffold",
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-22",
   "repoUrl": "https://github.com/DaiVietForWork-81/khoahoc",
   "paths": [
     {
       "id": "thpt-a00",
       "title": "Ôn thi A00 · Toán – Lí – Hóa",
       "courseIds": [
+        "course-toan-12-dao-ham",
         "course-toan-12-2025",
         "course-ly-12-2025",
         "course-hoa-12-iupac"
@@ -142,6 +143,7 @@ export const DEFAULT_COURSES_CATALOG: CoursesCatalogPayload = {
       "id": "thpt-d01",
       "title": "Ôn thi D01 · Toán – Văn – Anh",
       "courseIds": [
+        "course-toan-12-dao-ham",
         "course-toan-12-2025",
         "course-van-12-doc-hieu",
         "course-anh-12-chuyen"
@@ -156,7 +158,7 @@ export const DEFAULT_COURSES_CATALOG: CoursesCatalogPayload = {
       "accentColor": "#FF4FCB",
       "description": "Giải tích, Hình học không gian, Xác suất thống kê & Toán Chuyên.",
       "gradeRange": "Lớp 6–12 · THPT 2025",
-      "totalCourses": 2
+      "totalCourses": 3
     },
     {
       "id": "VAN",
@@ -223,6 +225,263 @@ export const DEFAULT_COURSES_CATALOG: CoursesCatalogPayload = {
     }
   ],
   "courses": [
+    {
+      "id": "course-toan-12-dao-ham",
+      "slug": "toan-12-dao-ham-cuc-tri-toi-uu",
+      "title": "Toán 12 · Đạo hàm, cực trị và tối ưu hóa",
+      "subjectId": "TOAN",
+      "grade": "12",
+      "level": "Cơ bản",
+      "instructor": "Orbit · Tài liệu tự học",
+      "durationHours": 1.5,
+      "lessonsCount": 4,
+      "status": "ready",
+      "summary": "Chuyên đề 90 phút: dấu đạo hàm, cực trị, GTLN–GTNN và mô hình tối ưu. Có ví dụ giải từng bước, bài tự luyện và kiểm tra 8 câu (đạt từ 6/8).",
+      "tags": [
+        "Đạo hàm",
+        "Cực trị",
+        "Tối ưu hóa",
+        "Tự học"
+      ],
+      "updatedAt": "2026-12-22",
+      "chapters": [
+        {
+          "id": "chuong-dao-ham",
+          "title": "Từ dấu đạo hàm đến bài toán thực tế",
+          "lessons": [
+            {
+              "id": "dao-ham-dau-va-don-dieu",
+              "index": 1,
+              "type": "document",
+              "durationMinutes": 20,
+              "isFreePreview": true,
+              "title": "Dấu đạo hàm và tính đơn điệu",
+              "content": "Mục tiêu: tìm khoảng đồng biến, nghịch biến bằng dấu đạo hàm. Trước khi tính, ghi tập xác định. Không nối hai khoảng qua một điểm mà hàm không xác định.\n\nQuy trình: tính f′(x); tìm nghiệm của f′ và các điểm đạo hàm không xác định; chia tập xác định thành các khoảng; xét dấu f′. Nếu f′ > 0 trên một khoảng thì f đồng biến trên khoảng đó; nếu f′ < 0 thì f nghịch biến.\n\nVí dụ: f(x) = x³ − 3x, tập xác định R. Đạo hàm f′(x) = 3x² − 3 = 3(x − 1)(x + 1). Các mốc là −1 và 1. Khi x < −1, hai thừa số cùng âm nên f′ > 0. Khi −1 < x < 1, chúng trái dấu nên f′ < 0. Khi x > 1, chúng cùng dương nên f′ > 0. Kết luận: f đồng biến trên (−∞; −1), (1; +∞), nghịch biến trên (−1; 1).\n\nLỗi thường gặp: f′(x₀) = 0 chưa đủ để kết luận x₀ là điểm cực trị. Chẳng hạn f(x) = x³ có f′(0) = 0, nhưng 3x² không đổi dấu khi qua 0; hàm vẫn đồng biến và không có cực trị tại 0.\n\nTự luyện: g(x) = x² − 4x + 1 đồng biến, nghịch biến ở đâu? Tính đạo hàm và xét dấu trước khi đọc đáp án.\n\nĐối chiếu: g′(x) = 2x − 4. Hàm nghịch biến trên (−∞; 2), đồng biến trên (2; +∞). Không dùng giá trị g(2) để thay cho khoảng đơn điệu."
+            },
+            {
+              "id": "dao-ham-cuc-tri-gia-tri",
+              "index": 2,
+              "type": "document",
+              "durationMinutes": 20,
+              "title": "Cực trị và giá trị lớn nhất, nhỏ nhất",
+              "content": "Mục tiêu: phân biệt cực trị địa phương với giá trị lớn nhất, nhỏ nhất trên một miền. Giá trị cực đại không nhất thiết lớn hơn mọi giá trị cực tiểu của cả hàm số.\n\nDấu đạo hàm qua một điểm trong miền xác định: đổi từ dương sang âm thì có cực đại; đổi từ âm sang dương thì có cực tiểu. Nếu không đổi dấu thì không kết luận có cực trị. Với f(x) = x³ − 3x: tại x = −1 có cực đại f(−1) = 2; tại x = 1 có cực tiểu f(1) = −2.\n\nĐể tìm GTLN–GTNN của hàm liên tục trên đoạn [a; b], lập danh sách các điểm tới hạn bên trong đoạn (đạo hàm bằng 0 hoặc không tồn tại), rồi tính giá trị hàm tại chúng VÀ tại hai đầu mút a, b. So sánh tất cả các giá trị. Trên khoảng mở hoặc miền không bị chặn, có thể không tồn tại GTLN/GTNN; không áp dụng máy móc quy tắc đoạn đóng.\n\nVí dụ: với f(x) = x³ − 3x trên [−2; 2], tính f(−2) = −2, f(−1) = 2, f(1) = −2, f(2) = 2. GTLN bằng 2, đạt tại −1 và 2; GTNN bằng −2, đạt tại −2 và 1. Bỏ qua đầu mút sẽ bỏ sót nơi đạt giá trị.\n\nVí dụ trên miền x > 0: h(x) = x + 4/x có h′(x) = 1 − 4/x². Đạo hàm âm khi 0 < x < 2 và dương khi x > 2. Do đó GTNN là h(2) = 4. Hàm không có GTLN trên miền này.\n\nTự luyện: tìm GTLN–GTNN của x² − 4x + 1 trên [0; 3]. Đối chiếu: giá trị tại 0, 2, 3 lần lượt là 1, −3, −2; GTLN là 1 tại 0, GTNN là −3 tại 2."
+            },
+            {
+              "id": "dao-ham-mo-hinh-toi-uu",
+              "index": 3,
+              "type": "document",
+              "durationMinutes": 25,
+              "title": "Lập mô hình và giải bài toán tối ưu",
+              "content": "Mục tiêu: chuyển tình huống thực tế thành hàm một biến. Dùng năm bước: chọn biến và đơn vị; lập miền khả thi; lập hàm mục tiêu; dùng đạo hàm; kiểm tra miền, đơn vị và ý nghĩa đáp số.\n\nVí dụ 1 — hàng rào: có 60 m rào ba cạnh của đất hình chữ nhật sát một bờ sông thẳng; cạnh sát sông không cần rào. Gọi x (m) là chiều rộng vuông góc bờ sông, y (m) là chiều dài. Vì 2x + y = 60 và x,y > 0, suy ra y = 60 − 2x, 0 < x < 30.\n\nDiện tích A(x) = xy = 60x − 2x² (m²). Đạo hàm A′(x) = 60 − 4x; A′ = 0 tại x = 15. Dấu A′ đổi từ dương sang âm, nên diện tích lớn nhất là A(15) = 450 m². Khi đó y = 30 m. Kiểm lại: 2 × 15 + 30 = 60 m. Không nhầm với rào đủ bốn cạnh.\n\nVí dụ 2 — rào đủ bốn cạnh: chu vi 40 m cho x + y = 20. Diện tích A(x) = x(20 − x), 0 < x < 20; A′ = 20 − 2x. Cực đại tại x = y = 10 m, diện tích 100 m².\n\nVí dụ 3 — sản lượng nguyên: lợi nhuận P(x) = −x² + 80x − 700, tính bằng triệu đồng, với x là số sản phẩm nguyên từ 0 đến 80. Đỉnh parabol ở x = 40, cũng là số nguyên khả thi. P(40) = 900 triệu đồng. Nếu nghiệm tối ưu liên tục không nguyên thì phải so sánh các số nguyên lân cận hợp lệ.\n\nTự luyện: thay 60 m bằng 80 m trong ví dụ 1. Tự lập miền và hàm mục tiêu. Đối chiếu: A = x(80 − 2x), 0 < x < 40; rộng 20 m, dài 40 m; diện tích tối đa 800 m².\n\nTrước khi nộp: kiểm tra miền biến, kiểm đủ đầu mút khi có đoạn đóng, phân biệt độ dài (m), diện tích (m²), lợi nhuận (triệu đồng), và trả lời đúng đại lượng đề hỏi."
+            },
+            {
+              "id": "dao-ham-kiem-tra",
+              "index": 4,
+              "type": "quiz",
+              "durationMinutes": 25,
+              "title": "Kiểm tra chuyên đề: 8 câu có giải thích",
+              "quiz": {
+                "passScorePercent": 75,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "question": "Đạo hàm của f(x) = x³ − 3x + 2 là gì?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "3x² − 3"
+                      },
+                      {
+                        "key": "B",
+                        "text": "3x² + 2"
+                      },
+                      {
+                        "key": "C",
+                        "text": "x² − 3"
+                      },
+                      {
+                        "key": "D",
+                        "text": "3x − 3"
+                      }
+                    ],
+                    "answer": "A",
+                    "explanation": "(x³)′ = 3x², (−3x)′ = −3, hằng số có đạo hàm 0."
+                  },
+                  {
+                    "id": "q2",
+                    "question": "f(x) = x³ − 3x đồng biến trên khoảng nào dưới đây?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "(−1; 1)"
+                      },
+                      {
+                        "key": "B",
+                        "text": "(−∞; 1)"
+                      },
+                      {
+                        "key": "C",
+                        "text": "(1; +∞)"
+                      },
+                      {
+                        "key": "D",
+                        "text": "(−1; +∞)"
+                      }
+                    ],
+                    "answer": "C",
+                    "explanation": "f′ = 3(x − 1)(x + 1) > 0 trên (−∞; −1) và (1; +∞)."
+                  },
+                  {
+                    "id": "q3",
+                    "question": "Với f(x) = x³ − 3x, giá trị cực đại, cực tiểu theo thứ tự là gì?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "−2 và 2"
+                      },
+                      {
+                        "key": "B",
+                        "text": "2 và −2"
+                      },
+                      {
+                        "key": "C",
+                        "text": "−1 và 1"
+                      },
+                      {
+                        "key": "D",
+                        "text": "1 và −1"
+                      }
+                    ],
+                    "answer": "B",
+                    "explanation": "f′ đổi + sang − tại −1 nên cực đại là f(−1)=2; đổi − sang + tại 1 nên cực tiểu là f(1)=−2."
+                  },
+                  {
+                    "id": "q4",
+                    "question": "GTLN và GTNN của f(x) = x³ − 3x trên [−2; 2] là gì?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "6 và −6"
+                      },
+                      {
+                        "key": "B",
+                        "text": "2 và −1"
+                      },
+                      {
+                        "key": "C",
+                        "text": "1 và −2"
+                      },
+                      {
+                        "key": "D",
+                        "text": "2 và −2"
+                      }
+                    ],
+                    "answer": "D",
+                    "explanation": "Tính f tại −2, −1, 1, 2 được −2, 2, −2, 2; so sánh cả đầu mút và điểm tới hạn."
+                  },
+                  {
+                    "id": "q5",
+                    "question": "GTNN của h(x) = x + 4/x trên x > 0 là bao nhiêu?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "2"
+                      },
+                      {
+                        "key": "B",
+                        "text": "4"
+                      },
+                      {
+                        "key": "C",
+                        "text": "8"
+                      },
+                      {
+                        "key": "D",
+                        "text": "Không tồn tại"
+                      }
+                    ],
+                    "answer": "B",
+                    "explanation": "h′ = 1 − 4/x² đổi từ âm sang dương ở x=2; h(2)=4."
+                  },
+                  {
+                    "id": "q6",
+                    "question": "Hình chữ nhật chu vi 40 m có diện tích lớn nhất bao nhiêu?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "100 m²"
+                      },
+                      {
+                        "key": "B",
+                        "text": "200 m²"
+                      },
+                      {
+                        "key": "C",
+                        "text": "400 m²"
+                      },
+                      {
+                        "key": "D",
+                        "text": "80 m²"
+                      }
+                    ],
+                    "answer": "A",
+                    "explanation": "A=x(20−x)=100−(x−10)² ≤100, đạt tại hai cạnh đều 10 m."
+                  },
+                  {
+                    "id": "q7",
+                    "question": "Dùng 60 m rào ba cạnh đất chữ nhật sát bờ sông; cạnh sát sông không cần rào. Diện tích lớn nhất?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "225 m²"
+                      },
+                      {
+                        "key": "B",
+                        "text": "900 m²"
+                      },
+                      {
+                        "key": "C",
+                        "text": "450 m²"
+                      },
+                      {
+                        "key": "D",
+                        "text": "300 m²"
+                      }
+                    ],
+                    "answer": "C",
+                    "explanation": "A=x(60−2x); cực đại tại rộng 15 m, dài 30 m, diện tích 450 m²."
+                  },
+                  {
+                    "id": "q8",
+                    "question": "P(x)=−x²+80x−700 triệu đồng, x nguyên từ 0 đến 80. Lợi nhuận lớn nhất?",
+                    "options": [
+                      {
+                        "key": "A",
+                        "text": "700 triệu đồng"
+                      },
+                      {
+                        "key": "B",
+                        "text": "800 triệu đồng"
+                      },
+                      {
+                        "key": "C",
+                        "text": "1600 triệu đồng"
+                      },
+                      {
+                        "key": "D",
+                        "text": "900 triệu đồng"
+                      }
+                    ],
+                    "answer": "D",
+                    "explanation": "P(x)=900−(x−40)² ≤900; đạt tại x=40 thuộc miền nguyên cho phép."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "course-toan-12-2025",
       "slug": "toan-12-chinh-phuc-cau-truc-2025",
@@ -1099,7 +1358,7 @@ export function getInitialCoursesCatalog(): CoursesCatalogPayload {
     const raw = window.localStorage.getItem(STORAGE_CACHE_KEY);
     if (raw) {
       const parsed = sanitizeCatalogPayload(JSON.parse(raw));
-      if (parsed) {
+      if (parsed && (Date.parse(parsed.updatedAt) || 0) >= (Date.parse(DEFAULT_COURSES_CATALOG.updatedAt) || 0)) {
         return parsed;
       }
     }
@@ -1124,12 +1383,13 @@ export async function fetchRemoteCoursesCatalog(): Promise<{
     if (res.ok) {
       const clean = sanitizeCatalogPayload(await res.json());
       if (clean) {
+        const catalog = (Date.parse(clean.updatedAt) || 0) >= (Date.parse(DEFAULT_COURSES_CATALOG.updatedAt) || 0) ? clean : DEFAULT_COURSES_CATALOG;
         try {
-          window.localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(clean));
+          window.localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(catalog));
         } catch {
           /* ignore */
         }
-        return { catalog: clean, syncedFromRemote: true };
+        return { catalog, syncedFromRemote: catalog === clean };
       }
     }
   } catch {

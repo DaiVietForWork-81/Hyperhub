@@ -44,6 +44,8 @@ export interface CourseLesson {
   type: 'video' | 'document' | 'quiz';
   videoUrl?: string;
   documentUrl?: string;
+  /** Plain text, rendered as paragraphs without HTML. */
+  content?: string;
   isFreePreview?: boolean;
   /** Nội dung quiz cho lesson type 'quiz' (đồng bộ từ courses.json trên repo khoahoc) */
   quiz?: {

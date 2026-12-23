@@ -24,7 +24,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
 
       - name: Install dependencies
@@ -35,6 +35,9 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Run API and learning regression checks
+        run: npm run test:smoke
 
       - name: Deploy to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4

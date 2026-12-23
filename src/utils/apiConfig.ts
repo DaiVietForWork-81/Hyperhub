@@ -1,7 +1,6 @@
 /**
  * utils/apiConfig.ts
- * Cấu hình kết nối API bảo mật cho Orbit | Vietnam (Sử dụng trực tiếp Vercel Serverless Bridge + Turso Cloud).
- * Không cần ngrok hay Cloudflare Tunnel.
+ * Cấu hình API cùng origin cho Vercel hoặc Bot/Web hợp nhất.
  */
 
 export const DEFAULT_VERCEL_URL = "https://orbit-psi-black.vercel.app";
@@ -34,7 +33,7 @@ function isSafeUrl(urlStr: string): boolean {
 /**
  * Trả về API Base URL an toàn.
  * - Trên môi trường HTTPS (https://orbit-psi-black.vercel.app): trả về "" (same-origin /api/* ngay trên chính Vercel!).
- * - Trên môi trường Local (http://localhost:5173): dùng http://localhost:8080 hoặc fallback về Vercel.
+ * - Trên HTTP trong LAN: dùng cùng origin; Vite proxy /api sang Bot cục bộ.
  */
 export function getApiBaseUrl(): string {
   if (typeof window !== "undefined") {
@@ -46,6 +45,11 @@ export function getApiBaseUrl(): string {
       if (saved && (saved.includes("ngrok") || saved.includes("trycloudflare"))) {
         window.localStorage.removeItem("hyperhub_api_base_url");
       } else if (saved && isSafeUrl(saved)) {
+        const savedHost = new URL(saved).hostname;
+        if (['127.0.0.1', 'localhost'].includes(savedHost) && !['127.0.0.1', 'localhost'].includes(window.location.hostname)) {
+          window.localStorage.removeItem("hyperhub_api_base_url");
+          return "";
+        }
         if (!isHttps || saved.startsWith("https://")) {
           return saved.trim().replace(/\/+$/, "");
         }
@@ -57,8 +61,8 @@ export function getApiBaseUrl(): string {
       return "";
     }
 
-    // 2. Local development
-    return LOCAL_API_URL;
+    // Unified server and Vite's /api proxy also work from phones on the LAN.
+    return "";
   }
 
   return DEFAULT_VERCEL_URL;
@@ -102,7 +106,7 @@ export interface WebhookHandshakeOptions {
 }
 
 /**
- * Kết nối trực tiếp giữa Orbit Web và Discord Bot qua Cầu nối Bảo mật 7 Lớp (Turso Cloud RPC).
+ * Kết nối Orbit Web và Discord Bot qua API cùng origin.
  * Đã tắt hoàn toàn thông báo Discord Webhook theo yêu cầu.
  */
 export async function notifyBotViaWebhookHandshake(

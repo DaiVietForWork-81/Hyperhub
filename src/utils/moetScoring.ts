@@ -245,7 +245,8 @@ export function gradeMoet2025Exam(params: {
 // ============================================================================
 
 export interface SrsMistakeCard {
-  id: string; // `${docId}_q${questionNum}`
+  id: string; // document question or explicit course/lesson/question namespace
+  courseSource?: { courseId: string; lessonId: string; questionId: string };
   docId: number;
   docTitle: string;
   subject: string;
@@ -345,6 +346,7 @@ export function migrateLegacySrsCards(): void {
 
 export function saveSrsMistakeCard(input: {
   docId: number;
+  courseSource?: SrsMistakeCard['courseSource'];
   docTitle: string;
   subject: string;
   questionNum: number;
@@ -354,7 +356,8 @@ export function saveSrsMistakeCard(input: {
   correctAnswer?: string;
 }): SrsMistakeCard {
   const cards = getSrsMistakeCards();
-  const id = `${input.docId}_q${input.questionNum}`;
+  const source = input.courseSource;
+  const id = source ? `course:${source.courseId}:${source.lessonId}:${source.questionId}` : `${input.docId}_q${input.questionNum}`;
   const existingIdx = cards.findIndex((c) => c.id === id);
   const now = new Date();
   const nowIso = now.toISOString();
@@ -362,6 +365,7 @@ export function saveSrsMistakeCard(input: {
 
   const updatedCard: SrsMistakeCard = {
     id,
+    ...(source ? { courseSource: source } : {}),
     docId: input.docId,
     docTitle: input.docTitle,
     subject: input.subject || 'Tổng hợp',

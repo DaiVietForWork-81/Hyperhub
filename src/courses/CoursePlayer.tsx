@@ -20,10 +20,13 @@ import {
 } from 'lucide-react';
 import type { CourseItem, CourseLesson, QuizQuestion } from './types';
 import { isSafeHttpUrl, toSafeYoutubeEmbedUrl } from './coursesCatalog';
+import { saveSrsMistakeCard } from '../utils/moetScoring';
+import { getDiscordAccessToken } from '../utils/discordAuth';
 import {
   markLessonCompleteTurso,
   enrollCourseTurso,
   fetchCourseProgressTurso,
+  upsertSrsCardsTurso,
 } from '../utils/tursoClient';
 
 interface CoursePlayerProps {
@@ -51,6 +54,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [srsSyncFailed, setSrsSyncFailed] = useState(false);
   const [saveError, setSaveError] = useState<{ lessonId: string; message: string } | null>(null);
   const [savingLessonId, setSavingLessonId] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -128,6 +132,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
     setCurrentId(lessonId);
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setSrsSyncFailed(false);
     setSaveError(null);
   };
 
@@ -180,6 +185,19 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
   const submitQuiz = () => {
     if (!current?.quiz || quizSubmitted) return;
     setQuizSubmitted(true);
+    const cards = current.quiz.questions.flatMap((question, index) => quizAnswers[question.id] === question.answer ? [] : [saveSrsMistakeCard({
+      docId: 0,
+      courseSource: { courseId: course.id, lessonId: current.id, questionId: question.id },
+      docTitle: `${course.title} · ${current.title}`,
+      subject: course.subjectId,
+      questionNum: index + 1,
+      questionText: question.question,
+      options: Object.fromEntries(question.options.map((option) => [option.key, option.text])),
+      userAnswer: quizAnswers[question.id] || '', correctAnswer: question.answer,
+    })]);
+    if (cards.length && getDiscordAccessToken()) void upsertSrsCardsTurso(cards).then((ok) => {
+      if (mountedRef.current) setSrsSyncFailed(!ok);
+    });
     const { percent } = gradeQuiz(current.quiz);
     if (percent >= (current.quiz.passScorePercent || 60)) {
       void completeLesson(current.id);
@@ -191,6 +209,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
     const passed = result ? result.percent >= (quiz.passScorePercent || 60) : false;
     return (
       <div className="space-y-4">
+        {srsSyncFailed && <p role="status" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200">Câu sai đang lưu trên thiết bị. Mở Tiến độ học tập khi có mạng để đồng bộ lại.</p>}
         {quiz.questions.map((q: QuizQuestion, qi: number) => (
           <div key={q.id} className="rounded-xl border border-[#32244d] bg-[#14101F] p-4">
             <p className="text-sm font-semibold text-[#F8F4FF] mb-3">
@@ -306,6 +325,19 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({ course, pathId = '',
             className="w-full min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-70 text-white font-bold text-sm transition-colors"
           >
             {isDone ? '✓ Đã hoàn thành bài học' : isSaving ? 'Đang lưu...' : '✓ Đã xem xong — Hoàn thành bài học'}
+          </button>
+        </div>
+      );
+    }
+    if (current.type === 'document' && typeof current.content === 'string' && current.content.trim()) {
+      return (
+        <div className="space-y-5">
+          <article className="min-w-0 [overflow-wrap:anywhere] space-y-4 rounded-xl border border-[#32244d] bg-[#14101F] p-4 sm:p-6 text-base leading-7 text-[#E2DAEF]">
+            {current.content.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          </article>
+          <button type="button" disabled={isDone || isSaving} onClick={() => void completeLesson(current.id)}
+            className="w-full min-h-[44px] rounded-xl bg-emerald-700 text-white font-bold disabled:opacity-70">
+            {isDone ? '✓ Đã hoàn thành bài học' : isSaving ? 'Đang lưu...' : '✓ Đã học xong — Hoàn thành bài học'}
           </button>
         </div>
       );

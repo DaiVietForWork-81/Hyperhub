@@ -4022,7 +4022,7 @@ const DashboardContent: React.FC<DashboardProps> = ({
             )}
 
             {/* ZONE 0: TIẾN ĐỘ HỌC TẬP CÁ NHÂN (exam_attempts + course_progress từ Turso) */}
-            <StudyProgressPanel onOpenExamVault={() => handleTabChange('vault')} />
+            <StudyProgressPanel key={user?.id || 'guest'} onOpenExamVault={() => handleTabChange('vault')} />
             {/* ===================================================================== */}
             {/* ZONE 2: 6-CELL SUBJECT MATRIX (ARCHITECTURAL CELLS WITH 3PX BAR)      */}
             {/* ===================================================================== */}

@@ -9,10 +9,12 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    host: 'localhost',
+    host: '0.0.0.0',
     port: 3000,
     open: false,
+    proxy: { '/api': 'http://127.0.0.1:8080' },
   },
+  preview: { host: '0.0.0.0', proxy: { '/api': 'http://127.0.0.1:8080' } },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

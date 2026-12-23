@@ -14,7 +14,7 @@ import type { SrsMistakeCard } from './moetScoring';
 export const DISCORD_DATABASE_CHANNEL_ID = '1556682296235393034';
 
 /**
- * Helper gọi API với cơ chế tự động fallback sang Vercel Gateway khi chạy dev local
+ * Gọi API cùng origin cho server hợp nhất; URL tùy chỉnh vẫn giữ gateway dự phòng.
  */
 export async function fetchCloudApi<T = any>(
   path: string,

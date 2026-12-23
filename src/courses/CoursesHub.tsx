@@ -148,7 +148,7 @@ export const CoursesHub: React.FC<CoursesHubProps> = ({ onOpenExamVaultForSubjec
       {/* BANNER CẢNH BÁO BETA (CHƯA HOÀN THIỆN)                                 */}
       {/* ===================================================================== */}
       <div className="rounded-2xl bg-amber-500/10 border border-amber-500/35 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center">
           <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-wider shrink-0">
             BETA · CHƯA HOÀN THIỆN
           </span>
