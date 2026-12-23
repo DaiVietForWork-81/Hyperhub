@@ -8,7 +8,6 @@ import { hubIntentProps } from '../hubLoader';
 const LINKS = [
   { href: '#hero', label: 'Trang chủ' },
   { href: '#chapter-learn', label: 'Mùa thi & kho đề' },
-  { href: '#chapter-chill', label: 'Mục tiêu & ước mơ' },
   { href: '#community-channels', label: 'Cộng đồng' },
   { href: '#co-founders', label: 'Đồng sáng lập' },
 ];

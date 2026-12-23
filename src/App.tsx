@@ -9,7 +9,6 @@ import { HubAuthWall } from './components/HubAuthWall';
 import { Footer } from './components/Footer';
 import { DiscordUser, getStoredDiscordUser, getPendingDiscordUser, removeDiscordUser, handleDiscordOAuthCallback, isStoredTokenAlive, syncLinkedAccount } from './utils/discordAuth';
 import { getApiBaseUrl, notifyBotViaWebhookHandshake } from './utils/apiConfig';
-import { DreamAspirations } from './components/DreamAspirations';
 import { CommunityIntro } from './components/CommunityIntro';
 import { CommunityChannels } from './components/CommunityChannels';
 import { CoFounders } from './components/CoFounders';
@@ -208,7 +207,7 @@ export const App: React.FC = () => {
       if (target.classList.contains('hh-btn') || target.classList.contains('hh-sound-btn') || target.classList.contains('hh-nav-item')) {
         return;
       }
-      if (target.getAttribute('role') === 'tab' || target.classList.contains('hh-toggle-chip')) {
+      if (target.getAttribute('role') === 'tab') {
         sound.playTick(true);
       } else {
         sound.playClick();
@@ -269,22 +268,11 @@ export const App: React.FC = () => {
               <CommunityIntro onOpenVault={openHub('vault')} />
             </div>
 
-            {/* ───────── CHƯƠNG 2 · GROW ───────── */}
-            <div id="chapter-chill" className="hh-chapter hh-tone-grow">
-              <ChapterOpener
-                word="GROW"
-                index={2}
-                title="Nuôi dưỡng mục tiêu, bứt phá mỗi ngày."
-                lede="Khắc ghi ngôi trường mơ ước để giữ vững quỹ đạo mỗi ngày, kết hợp nhịp ôn Pomodoro và không gian học tập tĩnh lặng."
-              />
-              <DreamAspirations />
-            </div>
-
-            {/* ───────── CHƯƠNG 3 · CONNECT ───────── */}
+            {/* ───────── CHƯƠNG 2 · CONNECT ───────── */}
             <div id="chapter-connect" className="hh-chapter hh-tone-connect">
               <ChapterOpener
                 word="CONNECT"
-                index={3}
+                index={2}
                 title="Cùng gặp nhau trên một quỹ đạo."
                 lede="Những con đường khác nhau, dù bạn ôn thi vào 10 hay tốt nghiệp THPT, theo đuổi thuật toán hay Toán, Văn, Ngoại ngữ, luôn có người cùng tiến xa hơn tại Orbit."
               />

@@ -10,12 +10,11 @@ export interface ChapterDef {
 
 export const CHAPTERS: ChapterDef[] = [
   { id: 'chapter-learn', word: 'LEARN', label: 'Học tập & kho đề' },
-  { id: 'chapter-chill', word: 'GROW', label: 'Bứt phá & mục tiêu' },
   { id: 'chapter-connect', word: 'CONNECT', label: 'Cùng một quỹ đạo' },
 ];
 
 /**
- * Chapter rail (desktop ≥1480px): chỉ báo tiến độ câu chuyện LEARN → GROW → CONNECT.
+ * Chapter rail (desktop ≥1480px): chỉ báo tiến độ câu chuyện LEARN → CONNECT.
  * Có chức năng thật: cho biết đang ở chương nào, bấm để nhảy tới chương.
  * Tiến độ ghi thẳng vào transform của thanh fill (không re-render).
  */

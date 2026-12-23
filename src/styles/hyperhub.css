@@ -1205,101 +1205,8 @@ body {
     color: var(--hh-text-2);
   }
 
-  /* 4 trụ cột khát vọng bên trái bảng Ước mơ (dạng danh sách biên tập tinh gọn, không lặp thẻ icon) */
-  .hh-dream-pillars {
-    margin: 20px 0 0;
-    padding: 16px 0 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 20px;
-  }
-  @media (max-width: 520px) {
-    .hh-dream-pillars {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .hh-dream-pillar-item {
-    display: grid;
-    gap: 4px;
-  }
-  .hh-dream-pillar-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--hh-petal);
-  }
-  .hh-dream-pillar-desc {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--hh-text-3);
-  }
-
-  /* Ước mơ */
-  .hh-dream-layout { display: grid; gap: 28px; }
-  @media (min-width: 1024px) {
-    .hh-dream-layout { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: start; }
-  }
-  .hh-dream-board { gap: 0; }
-  .hh-motion .hh-swap { animation: hh-swap-in 320ms var(--hh-ease-out) both; }
-  @keyframes hh-swap-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
-  .hh-dream-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  @media (min-width: 640px) {
-    .hh-dream-form { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-    .hh-suggest,
-    .hh-dream-actions { grid-column: 1 / -1; }
-  }
-  .hh-field { display: grid; gap: 8px; align-content: start; }
-  .hh-field label { font-size: 13px; font-weight: 600; color: var(--hh-text-2); }
-  .hh-field input {
-    height: 48px;
-    padding: 0 14px;
-    border-radius: 12px;
-    font: inherit;
-    font-size: 16px;
-    color: var(--hh-text);
-    background: var(--hh-surface-2);
-    border: 1px solid var(--hh-line-2);
-    transition:
-      border-color var(--hh-dur-hover) var(--hh-ease-soft),
-      background-color var(--hh-dur-hover) var(--hh-ease-soft);
-  }
-  .hh-field input::placeholder { color: var(--hh-text-3); }
-  .hh-field input:hover { border-color: rgba(255, 255, 255, 0.28); }
-  .hh-field input:focus {
-    outline: none;
-    border-color: var(--hh-petal);
-    background: var(--hh-ink-2);
-  }
-  .hh-suggest { min-width: 0; margin: 0; padding: 0; border: 0; }
-  .hh-suggest legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; color: var(--hh-text-3); }
-  .hh-suggest-list { display: flex; flex-wrap: wrap; gap: 8px; }
-  .hh-toggle-chip {
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--hh-text-2);
-    background: var(--hh-surface-2);
-    cursor: pointer;
-    transition:
-      color var(--hh-dur-hover) var(--hh-ease-soft),
-      background-color var(--hh-dur-hover) var(--hh-ease-soft),
-      transform var(--hh-dur-micro) var(--hh-ease-soft);
-  }
-  .hh-toggle-chip:hover { color: var(--hh-text); background: #2c1f47; }
-  .hh-toggle-chip:active { transform: scale(0.96); }
-  .hh-toggle-chip[aria-pressed='true'] { color: #fff; background: var(--hh-bloom); }
-  .hh-toggle-chip:focus-visible { outline: 2px solid var(--hh-petal); outline-offset: 2px; }
-  .hh-dream-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
-  .hh-dream-buttons { display: flex; align-items: center; gap: 10px; }
-  .hh-dream-saved { display: grid; justify-items: start; gap: 10px; }
   .hh-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
   .hh-pill--mint { color: var(--hh-mint); background: rgba(52, 211, 153, 0.14); }
-  .hh-dream-label { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--hh-petal); }
-  .hh-dream-school { margin: 0; font-size: clamp(22px, 5vw, 32px); line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
-  .hh-dream-score { margin: 0; font-size: 16px; font-weight: 600; color: var(--hh-violet-2); }
-  .hh-dream-quote { margin: 8px 0; padding: 12px 16px; border-radius: 10px; background: var(--hh-surface-2); font-size: 16px; line-height: 1.6; color: var(--hh-text-2); }
 
   .hh-bg-music-toggle {
     position: fixed;
@@ -1326,105 +1233,7 @@ body {
   .hh-bg-music-toggle:hover { background: rgba(34, 26, 56, .94); }
   .hh-bg-music-toggle:active { transform: scale(0.96); }
   .hh-bg-music-toggle:focus-visible { outline: 2px solid var(--hh-petal); outline-offset: 2px; }
-  body:has([role='dialog']:not(.hh-dream-scene)) .hh-bg-music-toggle { z-index: 5; }
-
-  .hh-dream-scene {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    overflow-x: hidden;
-    overflow-y: auto;
-    color: #fff;
-    background: #9b6590;
-    animation: hh-scene-enter 500ms ease-out both;
-  }
-  .hh-dream-scene-landscape {
-    position: absolute;
-    inset: 0;
-    background: url('/dream-sunset.webp') center / cover no-repeat;
-    animation: hh-scene-breathe 18s ease-in-out infinite alternate;
-  }
-  .hh-dream-scene-landscape::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: inherit;
-    -webkit-mask-image: radial-gradient(ellipse 27% 28% at 25% 47%, #000 55%, transparent 88%);
-    mask-image: radial-gradient(ellipse 27% 28% at 25% 47%, #000 55%, transparent 88%);
-    transform-origin: 25% 76%;
-    animation: hh-scene-tree-sway 5s ease-in-out infinite alternate;
-  }
-  .hh-dream-scene-shade {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(20, 20, 58, .8), rgba(20, 20, 58, .12) 50%, transparent 75%);
-  }
-  .hh-dream-scene-content {
-    position: relative;
-    z-index: 2;
-    width: min(100%, 620px);
-    padding: max(28px, 6vh) clamp(20px, 5vw, 72px);
-    text-shadow: 0 2px 14px rgba(7, 22, 47, .45);
-  }
-  .hh-dream-scene-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-  .hh-dream-scene-content h2 { margin: 0 0 20px; font-size: clamp(26px, 4vw, 46px); line-height: 1.12; letter-spacing: -.025em; }
-  .hh-dream-scene-note {
-    width: min(100%, 390px);
-    padding: 16px 20px;
-    color: #1b2742;
-    text-shadow: none;
-    background: rgba(255, 251, 239, .94);
-    box-shadow: 0 12px 35px rgba(16, 43, 67, .25);
-    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
-  }
-  .hh-dream-scene-note span { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 900; letter-spacing: .14em; color: #79536d; }
-  .hh-dream-scene-note strong { display: block; font-size: clamp(18px, 3vw, 24px); line-height: 1.25; overflow-wrap: anywhere; }
-  .hh-dream-scene-note p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
-  .hh-dream-scene-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-  .hh-dream-scene-actions button { min-height: 44px; padding: 0 18px; border-radius: 10px; background: #172e50; color: white; font-weight: 700; cursor: pointer; }
-  .hh-dream-scene-own { position: absolute; top: 38%; left: 48%; z-index: 1; animation: hh-scene-own-flight 9s ease-in-out infinite alternate; }
-  .hh-scene-crane { display: block; width: 66px; height: auto; filter: drop-shadow(0 4px 5px rgba(27, 64, 96, .3)); }
-  .hh-scene-crane--own { width: clamp(120px, 15vw, 210px); height: auto; filter: drop-shadow(0 8px 10px rgba(27, 64, 96, .35)); }
-  .hh-scene-crane:not(.hh-scene-crane--own) { position: absolute; animation: hh-scene-flock 7s ease-in-out infinite alternate; }
-  .hh-scene-crane--1 { top: 24%; left: 68%; animation-delay: -2s !important; }
-  .hh-scene-crane--2 { top: 32%; left: 78%; animation-delay: -5s !important; }
-  .hh-scene-crane--3 { top: 18%; left: 52%; animation-delay: -3s !important; }
-  .hh-scene-crane--4 { top: 42%; left: 86%; animation-delay: -6s !important; }
-  .hh-scene-crane--5 { top: 13%; left: 82%; animation-delay: -1s !important; }
-  @keyframes hh-scene-enter { from { opacity: 0; } }
-  @keyframes hh-scene-breathe { to { transform: scale(1.04); } }
-  @keyframes hh-scene-own-flight { from { transform: translate(-28vw, 18vh) rotate(-12deg); } to { transform: translate(20vw, -14vh) rotate(9deg); } }
-  @keyframes hh-scene-flock { from { transform: translate(-20px, 14px) rotate(-8deg); } to { transform: translate(26px, -22px) rotate(8deg); } }
-  @keyframes hh-scene-tree-sway { from { transform: rotate(-.6deg); } to { transform: rotate(.8deg); } }
-  @media (max-width: 639px) {
-    .hh-dream-scene-landscape { background-image: url('/dream-sunset-mobile.webp'); }
-    .hh-dream-scene-landscape::after {
-      -webkit-mask-image: radial-gradient(ellipse 32% 20% at 26% 57%, #000 55%, transparent 88%);
-      mask-image: radial-gradient(ellipse 32% 20% at 26% 57%, #000 55%, transparent 88%);
-      transform-origin: 25% 78%;
-    }
-    .hh-dream-scene-content { padding-top: max(24px, env(safe-area-inset-top)); }
-    .hh-dream-scene-content h2 { max-width: 22ch; font-size: clamp(23px, 7vw, 30px); }
-    .hh-dream-scene-note { max-width: 290px; }
-    .hh-dream-scene-own { top: 41%; left: 42%; }
-    .hh-scene-crane:not(.hh-scene-crane--own) { width: 44px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hh-dream-scene, .hh-dream-scene-landscape, .hh-dream-scene-landscape::after, .hh-dream-scene-own, .hh-scene-crane { animation: none !important; }
-  }
-  .hh-feedback {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 16px 0 0;
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 600;
-    animation: hh-swap-in 260ms var(--hh-ease-out) both;
-  }
-  .hh-feedback--success { color: #a7f3d0; background: rgba(52, 211, 153, 0.14); }
-  .hh-feedback--error { color: #fecaca; background: rgba(248, 113, 113, 0.14); }
+  body:has([role='dialog']) .hh-bg-music-toggle { z-index: 5; }
 
   /* Kênh cộng đồng */
   .hh-channels { display: grid; gap: 16px; }
@@ -2257,7 +2066,6 @@ body {
 
   /* ĐIỆN THOẠI: chip/link >= 44px & giảm blur cho máy yếu */
   @media (max-width: 639px) {
-    .hh-toggle-chip,
     .hh-cd-mode-btn,
     .hh-cd-cohort-btn,
     .hh-inline-cta { min-height: 44px; }
@@ -2272,9 +2080,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hh-menu-icon svg,
   .hh-scroll-cue-icon,
-  .hh-btn-spinner,
-  .hh-motion .hh-swap,
-  .hh-feedback {
+  .hh-btn-spinner {
     animation: none !important;
   }
   .hh-hub-chip {
