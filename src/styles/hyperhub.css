@@ -94,7 +94,7 @@ body {
   }
   .hh-skip:focus { top: 12px; }
 
-  :where(.hh-main, .hh-hub-main, .hh-header, .hh-footer, .hh-rail, [role='dialog']) :focus-visible {
+  :where(.hh-main, .hh-header, .hh-footer, .hh-rail, [role='dialog']) :focus-visible {
     outline: 2px solid var(--hh-petal);
     outline-offset: 3px;
     border-radius: 8px;
@@ -239,15 +239,6 @@ body {
   .hh-nav-item:focus-visible,
   .hh-nav-item[aria-current='page'] { color: var(--hh-text); }
   .hh-nav-item[aria-current='page'] .hh-nav-icon { color: var(--hh-petal); }
-  .hh-nav-badge {
-    padding: 2px 7px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    background: rgba(214, 31, 121, 0.24);
-    color: var(--hh-petal);
-  }
 
   .hh-header-actions { display: none; gap: 8px; align-items: center; }
 
@@ -275,8 +266,7 @@ body {
       background: var(--hh-surface-2);
     }
   }
-  .hh-link-btn,
-  .hh-user-chip {
+  .hh-link-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -286,26 +276,16 @@ body {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    color: #ffffff;
+    background: var(--hh-bloom);
     transition:
       background-color var(--hh-dur-hover) var(--hh-ease-soft),
       transform var(--hh-dur-hover) var(--hh-ease-soft);
   }
-  .hh-link-btn {
-    color: #ffffff;
-    background: var(--hh-bloom);
-  }
-  .hh-user-chip {
-    color: var(--hh-text);
-    background: var(--hh-surface);
-  }
-  .hh-user-chip img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
-  .hh-user-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) {
     .hh-link-btn:hover { background: var(--hh-violet); transform: translate3d(0, -1px, 0); }
-    .hh-user-chip:hover { background: var(--hh-surface-2); }
   }
-  .hh-link-btn:active,
-  .hh-user-chip:active { transform: scale(0.97); }
+  .hh-link-btn:active { transform: scale(0.97); }
 
   .hh-menu-toggle {
     margin-left: auto;
@@ -371,7 +351,6 @@ body {
     text-align: left;
     cursor: pointer;
   }
-  .hh-drawer-item .hh-nav-badge { margin-left: auto; }
   .hh-drawer-item[aria-current='page'] {
     color: var(--hh-text);
     background: rgba(214, 31, 121, 0.2);
@@ -391,10 +370,6 @@ body {
     font-weight: 700;
     cursor: pointer;
   }
-  .hh-drawer-user { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: var(--hh-surface); }
-  .hh-drawer-user img { border-radius: 8px; }
-  .hh-drawer-user-name { font-weight: 700; }
-  .hh-drawer-user-handle { font-size: 13px; color: var(--hh-text-3); }
 
   @media (min-width: 960px) {
     .hh-nav { display: block; }
@@ -407,8 +382,7 @@ body {
   @media (max-width: 959px) {
     .hh-brand { padding: 8px 8px 8px 0; }
     .hh-sound-btn { width: 44px; height: 44px; }
-    .hh-link-btn,
-    .hh-user-chip { height: 44px; }
+    .hh-link-btn { height: 44px; }
     .hh-header-inner { padding: 0 16px; }
     .hh-header[data-scrolled='true'] {
       -webkit-backdrop-filter: blur(6px);
@@ -421,7 +395,6 @@ body {
   .hh-menu-toggle,
   .hh-sound-btn,
   .hh-link-btn,
-  .hh-user-chip,
   .hh-drawer-item,
   .hh-drawer-discord,
   .hh-founder-fb {
@@ -1211,8 +1184,6 @@ body {
       transform 320ms var(--hh-ease-soft),
       background-color var(--hh-dur-hover) var(--hh-ease-soft);
   }
-  .hh-founder-main { flex-direction: row; align-items: center; gap: clamp(20px, 3vw, 36px); }
-  @media (max-width: 640px) { .hh-founder-main { flex-direction: column; align-items: flex-start; } }
   .hh-founder-avatar {
     position: relative;
     width: 56px;
@@ -1227,27 +1198,6 @@ body {
     color: var(--tone, #fff);
     background: var(--hh-surface-2);
   }
-  .hh-founder-avatar--lg {
-    width: 104px;
-    height: 104px;
-    border-radius: 20px;
-    font-size: 32px;
-    color: #fff;
-    background-color: #d61f79;
-  }
-  .hh-founder-crown {
-    position: absolute;
-    right: -8px;
-    bottom: -8px;
-    width: 30px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    border-radius: 8px;
-    color: var(--hh-voxel-shade);
-    background: var(--hh-amber);
-  }
-  .hh-founder-body { min-width: 0; }
   .hh-founder-name { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
   .hh-founder-role { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--hh-petal); }
   .hh-founder-quote { max-width: 60ch; margin: 14px 0 0; font-size: 20px; line-height: 1.55; font-weight: 500; color: var(--hh-text); }
@@ -1304,42 +1254,6 @@ body {
   @media (max-width: 639px) {
     .hh-founder-fb { min-height: 44px; padding: 8px 16px; font-size: 14px; }
   }
-  .hh-founder-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
-  @media (min-width: 900px) {
-    .hh-founder-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  .hh-founder-mini {
-    position: relative;
-    height: 100%;
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: 4px;
-    padding: 22px;
-    border-radius: var(--hh-radius-lg);
-    background-color: var(--hh-ink-2);
-  }
-  .hh-founder-mini .hh-founder-avatar { z-index: 1; margin-bottom: 10px; }
-  @media (hover: hover) and (pointer: fine) {
-    .hh-founder-mini.hh-lift:hover { background-color: var(--hh-surface); }
-  }
-  .hh-founder-mini-name { margin: 0; font-size: 20px; font-weight: 700; }
-  .hh-founder-mini-quote { margin: 8px 0 0; font-size: 16px; line-height: 1.65; color: var(--hh-text-2); }
-
-  /* ========================================================================
-     HUB LOADING (chunk Dashboard đang tải)
-     ======================================================================== */
-  .hh-hub-loading {
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--hh-text-2);
-  }
-
   /* ========================================================================
      FOOTER
      ======================================================================== */
@@ -1390,318 +1304,6 @@ body {
   .hh-footer-tagline { display: flex; align-items: center; gap: 8px; margin: 10px 0 8px; font-family: var(--hh-font); font-size: 13px; font-weight: 800; letter-spacing: 0.03em; }
   .hh-footer-links { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 22px; }
   .hh-footer-copy { margin: 0; font-size: 13px; color: var(--hh-text-3); }
-
-  /* ========================================================================
-     HUB WORKSPACE - "ORBIT ACADEMIC COMMAND DECK"
-     ======================================================================== */
-  .hh-pixel {
-    font-family: var(--hh-font-pixel);
-    letter-spacing: 0.06em;
-  }
-
-  .hh-hub-shell {
-    position: relative;
-    z-index: 2;
-    min-height: 100dvh;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    color: var(--hh-text);
-    background-color: transparent;
-  }
-  @media (min-width: 1024px) {
-    .hh-hub-shell {
-      flex-direction: row;
-      align-items: stretch;
-    }
-  }
-
-  /* App-screen discipline: flat buttons inside Hub (no gradient fill, no resting glow) */
-  .hh-hub-shell .hh-btn {
-    background-image: none !important;
-    box-shadow: none !important;
-  }
-  .hh-hub-shell .hh-btn--primary {
-    background-color: #d61f79 !important;
-    border: 1px solid #e13689 !important;
-    color: #ffffff !important;
-  }
-  .hh-hub-shell .hh-btn--ghost {
-    background-color: #16141f !important;
-    border: 1px solid #232030 !important;
-    color: #e6e1f0 !important;
-  }
-  .hh-hub-shell .hh-btn--discord {
-    background-color: #242938 !important;
-    border: 1px solid #32394d !important;
-    color: #ffffff !important;
-  }
-
-  .hh-hub-sidebar {
-    height: 100dvh;
-    min-height: 100dvh;
-    background-color: rgba(12, 9, 20, 0.96);
-    border-right: 1px solid #221a35;
-  }
-
-  /* Cột nền kéo dài xuyên suốt 100% chiều cao toàn trang từ đỉnh xuống đáy Hub */
-  .hh-hub-sidebar-rail {
-    align-self: stretch;
-    min-height: 100dvh;
-    background-color: rgba(12, 9, 20, 0.96);
-    border-right: 1px solid #221a35;
-  }
-
-  .hh-sidebar-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: #32244d transparent;
-  }
-  .hh-sidebar-scroll::-webkit-scrollbar {
-    width: 4px;
-  }
-  .hh-sidebar-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .hh-sidebar-scroll::-webkit-scrollbar-thumb {
-    background-color: #32244d;
-    border-radius: 999px;
-  }
-
-  .hh-hub-mobile-bar {
-    background-color: rgba(12, 9, 20, 0.96);
-    border-bottom: 1px solid #221a35;
-    padding-top: env(safe-area-inset-top);
-  }
-
-  /* Animate UI Moving Indicator cho thanh Sidebar bên trái */
-  .hh-sidebar-nav {
-    position: relative;
-  }
-  .hh-sidebar-indicator {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 34px;
-    border-radius: 8px;
-    background-color: #1d152d;
-    border: 1px solid #302249;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0;
-    transition:
-      transform 240ms cubic-bezier(0.23, 1, 0.32, 1),
-      height 200ms cubic-bezier(0.23, 1, 0.32, 1),
-      opacity 160ms var(--hh-ease-soft);
-  }
-  .hh-sidebar-indicator::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 2px;
-    background-color: #ff4fcb;
-  }
-
-  .hh-hub-nav-item {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 34px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #b8b2c8;
-    cursor: pointer;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    transition:
-      color var(--hh-dur-hover) var(--hh-ease-soft),
-      background-color var(--hh-dur-hover) var(--hh-ease-soft),
-      transform var(--hh-dur-micro) var(--hh-ease-soft);
-  }
-  .hh-hub-nav-item:hover {
-    color: #ffffff;
-    background-color: #161224;
-  }
-  .hh-hub-nav-item:active { transform: scale(0.98); }
-  .hh-hub-nav-item[data-active='true'] {
-    color: #ffffff;
-    font-weight: 600;
-    background-color: #1d152d;
-  }
-  .hh-hub-nav-item[data-active='true']::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 7px;
-    bottom: 7px;
-    width: 3px;
-    border-radius: 2px;
-    background-color: #ff4fcb;
-  }
-  .hh-sidebar-nav[data-ready='true'] .hh-hub-nav-item:hover,
-  .hh-sidebar-nav[data-ready='true'] .hh-hub-nav-item[data-active='true'] {
-    background-color: transparent;
-  }
-  .hh-sidebar-nav[data-ready='true'] .hh-hub-nav-item[data-active='true']::before {
-    display: none;
-  }
-  .hh-hub-nav-idx {
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: #949494;
-    min-width: 20px;
-  }
-  .hh-hub-nav-item[data-active='true'] .hh-hub-nav-idx {
-    color: #ffb8e6;
-  }
-
-  /* Bề mặt kiến trúc trong Hub đồng bộ vũ trụ Orbit (1px whisper border, 12px radius, không glass blur) */
-  .hh-hub-surface {
-    position: relative;
-    border-radius: 12px;
-    background-color: rgba(17, 13, 27, 0.92);
-    border: 1px solid #221a35;
-    box-shadow: none;
-    transition:
-      border-color var(--hh-dur-hover) var(--hh-ease-soft),
-      background-color var(--hh-dur-hover) var(--hh-ease-soft),
-      box-shadow var(--hh-dur-hover) var(--hh-ease-soft),
-      transform var(--hh-dur-hover) var(--hh-ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hh-hub-surface--interactive:hover {
-      border-color: #46326e;
-      background-color: rgba(24, 18, 38, 0.96);
-      box-shadow: 0 8px 24px -8px rgba(155, 92, 255, 0.22);
-      transform: translate3d(0, -2px, 0);
-    }
-  }
-
-  /* Signature Command Deck — Cosmic Nebula Flat Elevation */
-  .hh-command-deck {
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
-    background-color: rgba(17, 13, 27, 0.92);
-    border: 1px solid #221a35;
-    box-shadow: none;
-    transition: border-color 240ms var(--hh-ease-soft);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hh-command-deck:hover { border-color: #2d2344; }
-  }
-
-  .hh-orbit-logo-halo {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    background-color: #16161a;
-    border: 1px solid #242429;
-  }
-
-  /* Subject Matrix Cell with 3px Left Accent Edge */
-  .hh-subject-cell {
-    position: relative;
-    border-radius: 12px;
-    background-color: rgba(17, 13, 27, 0.92);
-    border: 1px solid #221a35;
-    border-left: 3px solid var(--subject-accent, #ff4fcb);
-    padding: 14px 16px;
-    transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
-  }
-  .hh-subject-cell:hover {
-    background-color: #181228;
-    border-color: #3f2e63;
-    border-left-color: var(--subject-accent, #ff4fcb);
-    box-shadow: 0 6px 18px -6px rgba(214, 31, 121, 0.2);
-    transform: translate3d(0, -2px, 0);
-  }
-  .hh-subject-cell:active { transform: translate3d(0, 0, 0) scale(0.98); }
-
-  /* High-Density Dossier Table Row (App-Screen Standard) */
-  .hh-dossier-row {
-    border-radius: 12px;
-    background-color: rgba(21, 16, 33, 0.94);
-    border: 1px solid #221a35;
-    transition:
-      background-color 180ms ease,
-      border-color 180ms ease,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 180ms ease;
-  }
-  .hh-dossier-row:hover {
-    background-color: #1c152e;
-    border-color: #412f66;
-    box-shadow: 0 6px 20px -8px rgba(155, 92, 255, 0.22);
-    transform: translate3d(0, -1.5px, 0);
-  }
-
-  .hh-voxel-frame {
-    position: relative;
-  }
-
-  /* Tactical Filter Chips */
-  .hh-hub-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 34px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #b4b4b4;
-    background-color: #14121d;
-    border: 1px solid #1f1c2b;
-    cursor: pointer;
-    transition:
-      color var(--hh-dur-hover) var(--hh-ease-soft),
-      background-color var(--hh-dur-hover) var(--hh-ease-soft),
-      border-color var(--hh-dur-hover) var(--hh-ease-soft),
-      transform var(--hh-dur-micro) var(--hh-ease-soft);
-  }
-  .hh-hub-chip:hover {
-    color: #ffffff;
-    background-color: #1b1826;
-    border-color: #2d2840;
-  }
-  .hh-hub-chip:active { transform: scale(var(--hh-scale-press-sm, 0.965)); }
-  @media (max-width: 639px) {
-    .hh-hub-chip { min-height: 44px; font-size: 14px; }
-  }
-  .hh-hub-chip[data-active='true'] {
-    color: #ffffff;
-    font-weight: 700;
-    background-color: #2b1626;
-    border-color: #522343;
-  }
-
-  /* Dispenser Slot Window */
-  .hh-slot-window {
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
-    background-color: #14121d;
-    border: 1px solid #1f1c2b;
-  }
-  .hh-slot-window[data-rolling='true'] {
-    border-color: var(--hh-petal);
-  }
-  .hh-slot-scanline {
-    display: none;
-  }
 
   /* ========================================================================
      EXAM COUNTDOWN & SCHEDULE - "ORBIT EDITORIAL PANEL"
@@ -2019,8 +1621,5 @@ body {
   .hh-join-transition-orbit,
   .hh-join-transition-progress span {
     animation: none !important;
-  }
-  .hh-hub-chip {
-    transition: none !important;
   }
 }
