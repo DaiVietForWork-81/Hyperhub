@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { bindMagnetic, bindSurfacePointer } from '../../motion/pointer';
-import { prefersReducedMotion } from '../../motion/capabilities';
 import { sound } from '../../utils/audio';
 
 /* --------------------------------------------------------------------------
@@ -110,51 +109,5 @@ export const SpotSurface: React.FC<
     >
       {children}
     </Tag>
-  );
-};
-
-/* --------------------------------------------------------------------------
-   CountUp - CHỈ dùng cho số liệu thật từ API. Chạy một lần khi vào viewport.
-   -------------------------------------------------------------------------- */
-export const CountUp: React.FC<{ value: number; duration?: number; className?: string }> = ({
-  value,
-  duration = 900,
-  className,
-}) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [display, setDisplay] = useState(() => (prefersReducedMotion() ? value : 0));
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setDisplay(value);
-      return;
-    }
-    const el = ref.current;
-    if (!el) return;
-    let raf = 0;
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const step = (t: number) => {
-        const p = Math.min(1, (t - t0) / duration);
-        const eased = 1 - Math.pow(1 - p, 3);
-        setDisplay(Math.round(value * eased));
-        if (p < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    });
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [value, duration]);
-
-  return (
-    <span ref={ref} className={className}>
-      <span aria-hidden="true">{display.toLocaleString('vi-VN')}</span>
-      <span className="sr-only">{value.toLocaleString('vi-VN')}</span>
-    </span>
   );
 };

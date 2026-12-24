@@ -4063,7 +4063,7 @@ Trả về đúng 1 JSON:
 
     // 9d. POST /api/documents/sync_pending — Đánh thức Bot đồng bộ ngay các đề pending_bot từ Turso sang Discord
     if (pathname === "/api/documents/sync_pending" && req.method === "POST") {
-      const rpcSync = await forwardRpcToBot("POST", "/api/documents/sync_pending", {}, req.body || {}, 4500);
+      const rpcSync = await forwardRpcToBot("POST", "/api/documents/sync_pending", adminRpcHeaders(req), req.body || {}, 4500);
       return res.status(rpcSync.status).json(rpcSync.body);
     }
 

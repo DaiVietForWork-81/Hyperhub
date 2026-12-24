@@ -25,7 +25,7 @@ export const CoFounders: React.FC = () => (
           <div className="hh-founder-avatar">{f.initials}</div>
           <h3 className="hh-founder-name">{f.name}</h3>
           <p className="hh-founder-role">{f.role}</p>
-          <a href={f.fbUrl} target="_blank" rel="noopener noreferrer" className="hh-founder-fb">
+          <a href={f.fbUrl} target="_blank" rel="noopener noreferrer" className="hh-founder-fb" aria-label={`Facebook của ${f.name}`}>
             Facebook
           </a>
           <blockquote className="hh-founder-quote">“{f.quote}”</blockquote>
