@@ -15,15 +15,19 @@ interface NavItem {
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   external?: boolean;
+  archived?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { key: 'home', href: '#hero', label: 'Trang chủ', mobileLabel: 'Trang chủ', icon: Home },
-  { key: 'learn', href: '#chapter-learn', label: 'Lịch thi', mobileLabel: 'Lịch thi & đếm ngược', icon: Calendar },
-  { key: 'intro', href: '#community-intro', label: 'Giới thiệu', mobileLabel: 'Giới thiệu Orbit', icon: Sparkles },
-  { key: 'community', href: '#community-channels', label: 'Cộng đồng', mobileLabel: 'Cộng đồng ôn thi', icon: MessageSquare },
-  { key: 'courses', href: KHOAHOC_URL, label: 'Khóa học', mobileLabel: 'Khóa học (Repo riêng)', icon: GraduationCap, external: true },
+const ALL_NAV_ITEMS: NavItem[] = [
+  { key: 'home', href: '#hero', label: 'Trang chủ', mobileLabel: 'Trang chủ', icon: Home, archived: true },
+  { key: 'learn', href: '#chapter-learn', label: 'Lịch thi', mobileLabel: 'Lịch thi & đếm ngược', icon: Calendar, archived: true },
+  { key: 'intro', href: '#community-intro', label: 'Giới thiệu', mobileLabel: 'Giới thiệu Orbit', icon: Sparkles, archived: true },
+  { key: 'community', href: '#community-channels', label: 'Cộng đồng', mobileLabel: 'Cộng đồng ôn thi', icon: MessageSquare, archived: true },
+  { key: 'courses', href: KHOAHOC_URL, label: 'Khóa học', mobileLabel: 'Khóa học (Repo riêng)', icon: GraduationCap, external: true, archived: true },
 ];
+
+// Tạm thời ẩn 5 mục điều hướng (26/12/2026) — bỏ `archived: true` để hiện lại.
+const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !item.archived);
 
 export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -148,42 +152,44 @@ export const Navbar: React.FC = () => {
           </span>
         </button>
 
-        <nav className="hh-nav" aria-label="Điều hướng chính" onPointerLeave={() => moveIndicator(activeKey)}>
-          <span ref={indicatorRef} className="hh-nav-indicator" aria-hidden="true" />
-          <ul ref={listRef} className="hh-nav-list">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = item.key === activeKey && !item.external;
-              return (
-                <li key={item.key}>
-                  <a
-                    ref={(el) => {
-                      itemRefs.current[item.key] = el;
-                    }}
-                    href={item.href}
-                    target={item.external ? '_blank' : undefined}
-                    rel={item.external ? 'noopener noreferrer' : undefined}
-                    className="hh-nav-item"
-                    aria-current={active ? 'page' : undefined}
-                    onPointerEnter={() => {
-                      sound.playHover();
-                      moveIndicator(item.key);
-                    }}
-                    onFocus={() => moveIndicator(item.key)}
-                    onBlur={() => moveIndicator(activeKey)}
-                    onClick={(e) => handleNavClick(e, item)}
-                  >
-                    <Icon className="hh-nav-icon" aria-hidden="true" />
-                    <span>{item.label}</span>
-                    {item.external && <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {NAV_ITEMS.length > 0 && (
+          <nav className="hh-nav" aria-label="Điều hướng chính" onPointerLeave={() => moveIndicator(activeKey)}>
+            <span ref={indicatorRef} className="hh-nav-indicator" aria-hidden="true" />
+            <ul ref={listRef} className="hh-nav-list">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = item.key === activeKey && !item.external;
+                return (
+                  <li key={item.key}>
+                    <a
+                      ref={(el) => {
+                        itemRefs.current[item.key] = el;
+                      }}
+                      href={item.href}
+                      target={item.external ? '_blank' : undefined}
+                      rel={item.external ? 'noopener noreferrer' : undefined}
+                      className="hh-nav-item"
+                      aria-current={active ? 'page' : undefined}
+                      onPointerEnter={() => {
+                        sound.playHover();
+                        moveIndicator(item.key);
+                      }}
+                      onFocus={() => moveIndicator(item.key)}
+                      onBlur={() => moveIndicator(activeKey)}
+                      onClick={(e) => handleNavClick(e, item)}
+                    >
+                      <Icon className="hh-nav-icon" aria-hidden="true" />
+                      <span>{item.label}</span>
+                      {item.external && <ExternalLink className="w-3 h-3 opacity-60" aria-hidden="true" />}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
 
-        <div className="hh-header-actions">
+        <div className="hh-header-actions" style={NAV_ITEMS.length === 0 ? { marginLeft: 'auto' } : undefined}>
           <button
             type="button"
             onClick={() => sound.toggle()}
@@ -247,31 +253,33 @@ export const Navbar: React.FC = () => {
           onClick={() => setMenuOpen(false)}
         />
         <div className="hh-drawer-panel">
-          <nav aria-label="Điều hướng di động">
-            <ul className="hh-drawer-list">
-              {NAV_ITEMS.map((item, i) => {
-                const Icon = item.icon;
-                const active = item.key === activeKey && !item.external;
-                return (
-                  <li key={item.key} style={{ ['--i' as string]: i }}>
-                    <a
-                      href={item.href}
-                      target={item.external ? '_blank' : undefined}
-                      rel={item.external ? 'noopener noreferrer' : undefined}
-                      className="hh-drawer-item"
-                      aria-current={active ? 'page' : undefined}
-                      onClick={(e) => handleNavClick(e, item)}
-                    >
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                      <span>{item.mobileLabel}</span>
-                      {item.external && <ExternalLink className="w-3.5 h-3.5 opacity-60 ml-auto" aria-hidden="true" />}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-          <div className="hh-drawer-foot">
+          {NAV_ITEMS.length > 0 && (
+            <nav aria-label="Điều hướng di động">
+              <ul className="hh-drawer-list">
+                {NAV_ITEMS.map((item, i) => {
+                  const Icon = item.icon;
+                  const active = item.key === activeKey && !item.external;
+                  return (
+                    <li key={item.key} style={{ ['--i' as string]: i }}>
+                      <a
+                        href={item.href}
+                        target={item.external ? '_blank' : undefined}
+                        rel={item.external ? 'noopener noreferrer' : undefined}
+                        className="hh-drawer-item"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={(e) => handleNavClick(e, item)}
+                      >
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                        <span>{item.mobileLabel}</span>
+                        {item.external && <ExternalLink className="w-3.5 h-3.5 opacity-60 ml-auto" aria-hidden="true" />}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          )}
+          <div className="hh-drawer-foot" style={NAV_ITEMS.length === 0 ? { marginTop: 0, paddingTop: 0 } : undefined}>
             <a
               href={DISCORD_URL}
               target="_blank"
