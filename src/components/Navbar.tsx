@@ -214,7 +214,7 @@ export const Navbar: React.FC = () => {
             className="hh-link-btn"
           >
             <DiscordGlyph className="w-4 h-4" />
-            <span>Discord</span>
+            <span>Discord (đang hoàn thiện)</span>
             <span className="sr-only"> (mở tab mới)</span>
           </a>
         </div>
@@ -288,7 +288,7 @@ export const Navbar: React.FC = () => {
               className="hh-drawer-discord"
             >
               <DiscordGlyph className="w-4 h-4" />
-              <span>Tham gia cộng đồng Discord</span>
+              <span>Tham gia Discord (đang hoàn thiện)</span>
             </a>
           </div>
         </div>

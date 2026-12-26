@@ -29,7 +29,7 @@ export const Footer: React.FC = () => (
           icon={<DiscordGlyph className="w-4 h-4" />}
           trailing={<ExternalLink className="w-4 h-4" aria-hidden="true" />}
         >
-          Tham gia cộng đồng Discord
+          Tham gia Discord (đang hoàn thiện)
           <span className="sr-only"> (mở tab mới)</span>
         </PixelButton>
       </Reveal>
